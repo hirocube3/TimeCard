@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>スマホ打刻</title>
+<meta name="robots" content="noindex">
+<script>window.GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwpRduuwVM_I6LI4LlTnyvAMJH8vQ-niXvVkT0NLujSnmQgUna0BhOVxOq41OADNdPiQQ/exec';</script>
+<style>
+  :root { --in:#16a34a; --out:#2563eb; --bs:#d97706; --be:#7c3aed; --err:#dc2626; --muted:#64748b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; background:#f1f5f9; color:#0f172a; }
+  .wrap { max-width:480px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:18px; margin:0 0 12px; color:var(--muted); font-weight:600; }
+  .card { background:#fff; border-radius:16px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
+  #clock { font-size:48px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+  #date { text-align:center; color:var(--muted); }
+  .who { display:flex; justify-content:space-between; align-items:center; }
+  .who b { font-size:18px; }
+  .badge { padding:4px 10px; border-radius:99px; font-size:13px; background:#e2e8f0; }
+  .badge.WORKING { background:#dcfce7; color:#166534; } .badge.BREAK { background:#fef3c7; color:#92400e; } .badge.DONE { background:#dbeafe; color:#1e40af; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid button { padding:22px 0; font-size:20px; font-weight:700; border:0; border-radius:14px; color:#fff; position:relative; }
+  .grid button.rec::after { content:'おすすめ'; position:absolute; top:6px; right:8px; font-size:10px; background:#fff; color:#0f172a; border-radius:99px; padding:1px 6px; }
+  .grid button:disabled { opacity:.5; }
+  [data-type=IN]{background:var(--in)} [data-type=OUT]{background:var(--out)} [data-type=BREAK_START]{background:var(--bs)} [data-type=BREAK_END]{background:var(--be)}
+  label { display:block; font-size:14px; color:var(--muted); margin:12px 0 4px; }
+  input { width:100%; font-size:18px; padding:12px; border:1px solid #cbd5e1; border-radius:10px; }
+  .primary { width:100%; margin-top:18px; padding:14px; font-size:18px; font-weight:700; border:0; border-radius:12px; background:#0f172a; color:#fff; }
+  #result { display:none; }
+  #result.ok { display:block; border-left:6px solid var(--in); }
+  #result.ng { display:block; border-left:6px solid var(--err); }
+  #result.busy { display:block; border-left:6px solid #94a3b8; }
+  #result .t { font-size:20px; font-weight:700; }
+  #result .s { color:var(--muted); margin-top:6px; font-size:14px; line-height:1.6; }
+  #warnBox { display:none; border-left:6px solid #d97706; background:#fffbeb; color:#92400e; font-weight:700; line-height:1.6; }
+  #warnBox.show { display:block; }
+  .link { background:none; border:0; color:var(--muted); text-decoration:underline; font-size:13px; margin-top:8px; }
+  .hidden { display:none; }
+  select { width:100%; font-size:18px; padding:12px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; }
+  .sub { width:100%; margin-top:4px; padding:14px; font-size:16px; font-weight:700; border:1px solid #cbd5e1; border-radius:12px; background:#fff; color:#0f172a; }
+  .lv-sum { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .lv-sum div { background:#f8fafc; border-radius:10px; padding:10px 12px; }
+  .lv-sum small { display:block; color:var(--muted); font-size:12px; }
+  .lv-sum b { font-size:20px; }
+  .lv-note { font-size:13px; color:var(--muted); margin-top:8px; line-height:1.6; }
+  .req { border-top:1px solid #e2e8f0; padding:10px 0; display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .req:first-child { border-top:0; }
+  .req .d { font-weight:700; } .req .r { font-size:13px; color:var(--muted); margin-top:2px; }
+  .st { padding:2px 8px; border-radius:99px; font-size:12px; white-space:nowrap; background:#e2e8f0; }
+  .st.申請中, .st.依頼中 { background:#fef3c7; color:#92400e; }
+  .miss { display:block; width:100%; text-align:left; margin-top:8px; padding:10px 12px; border:1px solid #fcd34d; background:#fffbeb; border-radius:10px; font-size:14px; }
+  .miss small { display:block; color:#92400e; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .chk { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); margin-top:8px; }
+  .chk input { width:auto; } .st.承認 { background:#dcfce7; color:#166534; } .st.却下 { background:#fee2e2; color:#991b1b; }
+  .wd { margin-top:6px; padding:4px 10px; font-size:12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .top h1 { margin:0; }
+  .seg2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#e2e8f0; border-radius:10px; padding:4px; margin-top:12px; }
+  .seg2 button { border:0; border-radius:8px; padding:10px; font-size:15px; font-weight:700; background:transparent; color:var(--muted); font-family:inherit; }
+  .seg2 button.on { background:#fff; color:#0f172a; box-shadow:0 1px 2px rgba(0,0,0,.1); }
+  .fx { display:inline-block; padding:3px 10px; border-radius:99px; font-size:13px; font-weight:700; }
+  .fx.ok { background:#dcfce7; color:#166534; } .fx.un { background:#fff7ed; color:#9a3412; border:1px solid #fdba74; }
+  .sh-head { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .sh-sum { font-size:13px; color:var(--muted); margin-top:6px; }
+  .sh-row { display:flex; gap:10px; align-items:center; border-top:1px solid #e2e8f0; padding:8px 2px; }
+  .sh-row:first-child { border-top:0; }
+  .sh-row.today { background:#f0f9ff; border-radius:8px; }
+  .sh-row .dd { width:74px; flex:none; font-weight:700; font-size:14px; white-space:nowrap; }
+  .sh-row .dd.sun { color:#dc2626; } .sh-row .dd.sat { color:#2563eb; }
+  .sh-row .pc { flex:none; min-width:76px; text-align:center; border-radius:8px; padding:5px 6px; font-size:13px; font-weight:700; }
+  .sh-row .pc.none { background:#f8fafc; color:#94a3b8; font-weight:400; }
+  .sh-row .tx { font-size:13px; line-height:1.5; min-width:0; }
+  .sh-row .tx small { display:block; color:var(--muted); }
+  .sh-lv { display:inline-block; font-size:11px; padding:1px 6px; border-radius:6px; background:#16a34a; color:#fff; margin-right:4px; }
+  .sh-lv.wait { background:#fff; color:#c2410c; border:1px dashed #f97316; }
+  .admin-btn { color:var(--muted); background:#e2e8f0; border-radius:8px; padding:6px 12px; font-size:13px; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>スマホ打刻</h1>
+    <a class="admin-btn" href="https://script.google.com/macros/s/AKfycbwpRduuwVM_I6LI4LlTnyvAMJH8vQ-niXvVkT0NLujSnmQgUna0BhOVxOq41OADNdPiQQ/exec?page=admin" target="_top">⚙ 管理者</a>
+  </div>
+  <div class="card">
+    <div id="date"></div>
+    <div id="clock">--:--</div>
+  </div>
+
+  <!-- ログイン -->
+  <div class="card hidden" id="loginBox">
+    <b>ログイン</b>
+    <label>社員ID</label><input id="empId" autocomplete="username" autocapitalize="characters">
+    <label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+    <button class="primary" id="loginBtn">ログイン</button>
+    <div style="font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6">はじめての方（PINが未設定の方）は、社員IDを入力すると、PINの設定画面に進みます。</div>
+  </div>
+
+  <!-- PINの設定（PINが未設定の社員の初回） -->
+  <div class="card hidden" id="pinSetBox">
+    <b>PINの設定</b>
+    <div style="font-size:14px;color:var(--muted);margin-top:8px;line-height:1.6">社員ID <b id="psId"></b> はまだPINが設定されていません。<br>4〜8桁の数字で、ご自身のPINを決めてください。</div>
+    <label>新しいPIN</label><input id="newPin" type="password" inputmode="numeric" autocomplete="new-password">
+    <label>確認のため、もう一度入力</label><input id="newPin2" type="password" inputmode="numeric" autocomplete="new-password">
+    <button class="primary" id="pinSetBtn">設定してログイン</button>
+    <button class="link" id="pinSetBack">戻る</button>
+  </div>
+
+  <!-- 打刻 -->
+  <div class="hidden" id="punchBox">
+    <div class="card who">
+      <div><b id="name"></b> さん<div style="font-size:13px;color:var(--muted)" id="lastTime"></div></div>
+      <span class="badge" id="badge"></span>
+    </div>
+    <div class="grid" id="grid">
+      <button data-type="IN">出勤</button>
+      <button data-type="OUT">退勤</button>
+      <button data-type="BREAK_START">休憩開始</button>
+      <button data-type="BREAK_END">休憩終了</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted)">打刻時に現在地（GPS）を取得して、登録された拠点の範囲内か確認します。</p>
+    <button class="sub" id="fixOpen">打刻修正の依頼（打刻を忘れたとき）</button>
+    <button class="sub" id="leaveOpen" style="margin-top:10px">有給休暇の申請・残日数</button>
+    <button class="sub" id="shiftOpen" style="margin-top:10px">シフトを見る（今月・来月）</button>
+
+    <!-- シフト（閲覧のみ） -->
+    <div class="card hidden" id="shiftBox" style="margin-top:16px">
+      <div class="who"><b>シフト</b><button class="link" id="shiftClose" style="margin:0">閉じる</button></div>
+      <div class="seg2" id="shSeg"><button type="button" data-sm="0" class="on">今月</button><button type="button" data-sm="1">来月</button></div>
+      <div id="shHead"></div>
+      <div id="shList" style="margin-top:8px"></div>
+      <div class="lv-note">シフトは見るだけで、ここでは変更できません。変更したいときは管理者に相談してください。</div>
+    </div>
+
+    <!-- 打刻修正の依頼 -->
+    <div class="card hidden" id="fixBox" style="margin-top:16px">
+      <div class="who"><b>打刻修正の依頼</b><button class="link" id="fixClose" style="margin:0">閉じる</button></div>
+      <div id="fxMiss"></div>
+      <label>対象日</label><input type="date" id="fxDate">
+      <div class="lv-note" id="fxNow"></div>
+      <div class="row2">
+        <div><label>出勤</label><input type="time" id="fxStart"></div>
+        <div><label>退勤</label><input type="time" id="fxEnd"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="fxNext">退勤が翌日（日をまたいだ）</label>
+      <label>休憩</label>
+      <select id="fxBrk"><option value="">打刻どおり（変えない）</option></select>
+      <label>理由（必須）</label><input id="fxReason" maxlength="100" placeholder="例：退勤の打刻を忘れた">
+      <button class="primary" id="fxSend">修正を依頼する</button>
+      <div class="lv-note">管理者が承認すると、その日の打刻が依頼した内容に置き換わります。</div>
+      <b style="display:block;margin-top:18px">依頼の状況</b>
+      <div id="fxReqs"></div>
+    </div>
+
+    <!-- 有給休暇の申請 -->
+    <div class="card hidden" id="leaveBox" style="margin-top:16px">
+      <div class="who"><b>有給休暇</b><button class="link" id="leaveClose" style="margin:0">閉じる</button></div>
+      <div id="lvSum"></div>
+      <b style="display:block;margin-top:18px">申請する</b>
+      <label>区分</label>
+      <select id="lvKind"><option>全日</option><option>午前半休</option><option>午後半休</option><option>時間単位</option></select>
+      <label id="lvDateLbl">取得日</label><input type="date" id="lvDate">
+      <div id="lvEndWrap"><label>終了日（連続して休むときだけ）</label><input type="date" id="lvEnd"></div>
+      <div id="lvHoursWrap" class="hidden"><label>時間数</label><select id="lvHours"></select></div>
+      <label>理由（任意）</label><input id="lvReason" maxlength="100" placeholder="例：私用">
+      <button class="primary" id="lvSend">申請する</button>
+      <div class="lv-note">管理者が承認すると、有給休暇として登録されます。連続して休む場合、土日・休日は自動で除きます。</div>
+      <b style="display:block;margin-top:18px">申請の状況</b>
+      <div id="lvReqs"></div>
+    </div>
+  </div>
+
+  <div class="card" id="result"><div class="t"></div><div class="s"></div></div>
+  <div class="card" id="warnBox"></div>
+  <button class="link hidden" id="logoutBtn">ログアウト</button>
+</div>
+
+<script>
+  const TOKEN_KEY = 'timecard_token';
+  let token = null, busy = false;
+  const $ = id => document.getElementById(id);
+
+  function tick() {
+    const d = new Date();
+    $('clock').textContent = d.toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false });
+    $('date').textContent = d.toLocaleDateString('ja-JP', { year:'numeric', month:'long', day:'numeric', weekday:'short' });
+  }
+  setInterval(tick, 1000); tick();
+
+  function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  // GAS の画面では google.script.run、GASの外に置いた打刻ページ（web/index.html）では fetch でサーバーを呼ぶ。
+  // fetch は Google のログイン情報を送らない（credentials: 'omit'）ので、Google アカウントの複数ログインの影響を受けない
+  function call(fn, ...args) {
+    if (window.GAS_API_URL) {
+      return fetch(window.GAS_API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'mobile', fn: fn, args: args }) })
+        .catch(() => { throw new Error('サーバーにつながりません。電波の良い場所でもう一度お試しください'); })
+        .then(r => r.json())
+        .then(j => { if (j.ok) return j.result; const e = new Error(j.error || 'エラーが発生しました'); e.name = j.name || 'Error'; throw e; });
+    }
+    return new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](...args));
+  }
+
+  function showLogin() { $('loginBox').classList.remove('hidden'); $('pinSetBox').classList.add('hidden'); $('punchBox').classList.add('hidden'); $('logoutBtn').classList.add('hidden'); }
+  function showPinSet(id) {
+    $('psId').textContent = id; $('newPin').value = ''; $('newPin2').value = '';
+    $('loginBox').classList.add('hidden'); $('pinSetBox').classList.remove('hidden'); $('punchBox').classList.add('hidden');
+    $('result').className = 'card';
+    setTimeout(() => $('newPin').focus(), 50);
+  }
+  function showPunch(info) {
+    $('loginBox').classList.add('hidden'); $('pinSetBox').classList.add('hidden'); $('punchBox').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
+    $('name').textContent = info.name;
+    renderStatus(info.status);
+    $('leaveBox').classList.add('hidden'); $('leaveOpen').classList.remove('hidden');
+    $('fixBox').classList.add('hidden'); $('fixOpen').classList.remove('hidden');
+    $('shiftBox').classList.add('hidden'); $('shiftOpen').classList.remove('hidden');
+    geoWarm(); // 打刻に備えて現在地を先に取り始める
+  }
+  function renderStatus(st) {
+    $('badge').textContent = st.label; $('badge').className = 'badge ' + st.code;
+    $('lastTime').textContent = st.lastTime ? `最終打刻 ${st.lastType || ''} ${st.lastTime}` : '';
+    document.querySelectorAll('#grid button').forEach(b => b.classList.toggle('rec', b.dataset.type === st.next));
+  }
+  function warn(msg) {
+    $('warnBox').textContent = msg ? '⚠ ' + msg : '';
+    $('warnBox').classList.toggle('show', !!msg);
+  }
+  function result(cls, t, s) {
+    if (cls !== 'ok') warn('');
+    $('result').className = 'card ' + cls;
+    $('result').querySelector('.t').textContent = t;
+    $('result').querySelector('.s').textContent = s || '';
+  }
+  function handleErr(err) {
+    const msg = (err && err.message) || String(err);
+    if (/ログインの有効期限/.test(msg)) { token = null; store(TOKEN_KEY, null); showLogin(); }
+    result('ng', 'エラー', msg);
+  }
+
+  // 起動時：保存済みトークンで状態取得
+  (async () => {
+    token = load(TOKEN_KEY);
+    if (!token) return showLogin();
+    try { showPunch(await call('mobileStatus', token)); } catch (e) { handleErr(e); }
+  })();
+
+  $('loginBtn').onclick = async () => {
+    const id = $('empId').value.trim(), pin = $('pin').value.trim();
+    if (!id) return result('ng', '社員IDを入力してください');
+    $('loginBtn').disabled = true;
+    try {
+      const r = await call('mobileLogin', id, pin);
+      if (r.needPin) { $('pin').value = ''; showPinSet(r.id); $('loginBtn').disabled = false; return; } // PINが未設定 → 設定画面へ
+      token = r.token; store(TOKEN_KEY, token); $('pin').value = '';
+      showPunch(r); $('result').className = 'card';
+    } catch (e) { handleErr(e); }
+    $('loginBtn').disabled = false;
+  };
+
+  // 社員IDを入れたら、PINが未設定か確かめて、未設定ならPINの設定画面へ（PINが設定済みの社員は何も起きない）
+  let pinChecking = '';
+  async function checkPinUnset() {
+    const id = $('empId').value.trim();
+    if (!id || $('pin').value.trim() || pinChecking === id) return;
+    pinChecking = id;
+    try {
+      const r = await call('mobileLogin', id, '');
+      if (r && r.needPin && $('empId').value.trim() === id && !$('loginBox').classList.contains('hidden')) showPinSet(r.id);
+    } catch (e) { /* PINが設定済み・社員IDが違うときは、そのままPINを入力してもらう */ }
+    pinChecking = '';
+  }
+  $('empId').addEventListener('change', checkPinUnset);
+  $('empId').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkPinUnset(); $('pin').focus(); } });
+
+  $('pinSetBtn').onclick = async () => {
+    const id = $('psId').textContent, p1 = $('newPin').value.trim(), p2 = $('newPin2').value.trim();
+    if (!/^\d{4,8}$/.test(p1)) return result('ng', 'PINは4〜8桁の数字で入力してください');
+    if (p1 !== p2) return result('ng', '確認のPINが一致しません', 'もう一度、同じPINを2回入力してください');
+    $('pinSetBtn').disabled = true;
+    try {
+      const r = await call('mobileSetPin', id, p1);
+      token = r.token; store(TOKEN_KEY, token);
+      showPunch(r);
+      result('ok', 'PINを設定しました', '次回からは、社員IDとこのPINでログインできます');
+    } catch (e) { handleErr(e); }
+    $('pinSetBtn').disabled = false;
+  };
+  $('pinSetBack').onclick = () => { showLogin(); $('result').className = 'card'; };
+
+  /* ---------- 有給休暇の申請 ---------- */
+  const md = k => k ? Number(k.slice(5, 7)) + '/' + Number(k.slice(8, 10)) : '';
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dowOf = k => { const p = k.split('-').map(Number); return '日月火水木金土'[new Date(p[0], p[1] - 1, p[2]).getDay()]; };
+  function lvRender(info) {
+    const o = info.obligation;
+    let h = '';
+    if (info.hasGrant) {
+      h += '<div class="lv-sum"><div><small>残日数</small><b>' + esc(info.balance) + '</b></div>' +
+        '<div><small>年5日の取得</small><b>' + (!o ? '対象外' : o.status === 'ok' ? '達成' : 'あと' + esc(o.left)) + '</b>' +
+        (o && o.status !== 'ok' ? '<small>' + md(o.end) + 'までに</small>' : '') + '</div></div>';
+    } else {
+      h += '<div class="lv-note">まだ有給休暇が付与されていません。' + (info.next ? md(info.next.date) + 'に' + esc(info.next.days) + '付与される予定です。' : '') + '</div>';
+    }
+    (info.expiring || []).forEach(x => { h += '<div class="lv-note">⚠ ' + esc(x.remain) + 'が ' + md(x.exp) + ' に時効で消えます</div>'; });
+    if ((info.upcoming || []).length) {
+      h += '<div class="lv-note">登録済みの予定：' + info.upcoming.map(u => md(u.date) + '（' + u.dow + '）' + (u.kind === '全日' ? '' : u.kind === '時間単位' ? u.hours + '時間' : u.kind)).join('、') + '</div>';
+    }
+    $('lvSum').innerHTML = h;
+    const hs = $('lvHours');
+    if (!hs.options.length) for (let i = 1; i < (info.H || 8); i++) hs.add(new Option(i + '時間', i));
+    const rs = info.requests || [];
+    $('lvReqs').innerHTML = rs.length ? rs.map(r => '<div class="req"><div>' +
+      '<div class="d">' + md(r.date) + '（' + dowOf(r.date) + '）' + (r.end && r.end !== r.date ? '〜' + md(r.end) + '（' + dowOf(r.end) + '）' : '') +
+      ' ' + esc(r.kind === '時間単位' ? r.hours + '時間' : r.kind) + '</div>' + skipNote(r) +
+      (r.reason ? '<div class="r">理由：' + esc(r.reason) + '</div>' : '') +
+      (r.status === '却下' && r.memo ? '<div class="r">却下の理由：' + esc(r.memo) + '</div>' : '') +
+      '<div class="r">申請 ' + esc(String(r.at).slice(5, 16)) + '</div></div>' +
+      '<div style="text-align:right"><span class="st ' + esc(r.status) + '">' + esc(r.status) + '</span>' +
+      (r.status === '申請中' ? '<br><button class="wd" data-wd="' + esc(r.rid) + '">取り下げる</button>' : '') + '</div></div>').join('')
+      : '<div class="lv-note">申請はまだありません。</div>';
+  }
+  // 期間に法定休日・所定休日があるときの説明（その日は有給にしない）
+  function skipNote(r) {
+    if (!r.skip || !r.skip.length) return '';
+    return '<div class="r">有給は ' + r.days + '日（' + r.skip.map(x => md(x.date) + ' ' + x.label).join('、') + ' は休日のため除く）</div>';
+  }
+  function lvKindUi() {
+    const k = $('lvKind').value;
+    $('lvEndWrap').classList.toggle('hidden', k !== '全日');
+    $('lvHoursWrap').classList.toggle('hidden', k !== '時間単位');
+  }
+  $('lvKind').onchange = lvKindUi;
+  $('leaveOpen').onclick = async () => {
+    $('leaveOpen').classList.add('hidden'); $('leaveBox').classList.remove('hidden');
+    $('lvSum').innerHTML = '<div class="lv-note">読み込み中…</div>'; $('lvReqs').innerHTML = '';
+    lvKindUi();
+    try { lvRender(await call('mobileLeaveInfo', token)); } catch (e) { handleErr(e); }
+  };
+  $('leaveClose').onclick = () => { $('leaveBox').classList.add('hidden'); $('leaveOpen').classList.remove('hidden'); };
+  $('lvSend').onclick = async () => {
+    const f = { kind: $('lvKind').value, date: $('lvDate').value, end: $('lvEnd').value, hours: Number($('lvHours').value), reason: $('lvReason').value.trim() };
+    if (!f.date) return result('ng', '取得日を入力してください');
+    if (f.kind === '全日' && f.end && f.end < f.date) return result('ng', '終了日は取得日より後の日にしてください');
+    if (f.kind !== '全日') f.end = '';
+    $('lvSend').disabled = true;
+    result('busy', '申請中…');
+    try {
+      const info = await call('mobileLeaveRequest', token, f);
+      lvRender(info);
+      $('lvDate').value = ''; $('lvEnd').value = ''; $('lvReason').value = '';
+      const mine = (info.requests || []).find(r => r.status === '申請中' && r.date === f.date) || {};
+      const sk = mine.skip && mine.skip.length ? '。' + mine.skip.map(x => md(x.date) + ' ' + x.label).join('、') + ' は休日のため除き、有給は' + mine.days + '日です' : '';
+      result('ok', '有給休暇を申請しました', md(f.date) + (f.end && f.end !== f.date ? '〜' + md(f.end) : '') + '（' + (f.kind === '時間単位' ? f.hours + '時間' : f.kind) + '）' + sk + '。管理者が承認すると登録されます');
+    } catch (e) { handleErr(e); }
+    $('lvSend').disabled = false;
+  };
+  $('lvReqs').onclick = async e => {
+    const b = e.target.closest('[data-wd]'); if (!b) return;
+    if (!confirm('この申請を取り下げますか？')) return;
+    b.disabled = true;
+    try { lvRender(await call('mobileLeaveWithdraw', token, b.dataset.wd)); result('ok', '申請を取り下げました'); } catch (e) { handleErr(e); b.disabled = false; }
+  };
+
+  /* ---------- シフト（今月・来月。閲覧のみ） ---------- */
+  const SH_LINE = 'rgba(15,23,42,.13)';
+  const shFill = (color, f) => {
+    const st = deg => 'repeating-linear-gradient(' + deg + 'deg,' + SH_LINE + ' 0 1.5px,transparent 1.5px 6px)';
+    const img = f === '斜線' ? st(45) : f === '逆斜線' ? st(-45) : f === '格子' ? st(45) + ',' + st(-45) : f === '横線' ? st(0) : f === '縦線' ? st(90)
+      : f === 'ドット' ? 'radial-gradient(' + SH_LINE + ' 1.3px,transparent 1.6px)' : '';
+    return 'background-color:' + color + ';' + (img ? 'background-image:' + img + ';' + (f === 'ドット' ? 'background-size:6px 6px;' : '') : '');
+  };
+  let shWhich = 0, shSeq = 0;
+  const hmText = m => Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '');
+  function shRender(r) {
+    // タブに確定状態を出す（例：今月（確定）・来月（未確定））
+    (r.fixes || []).forEach((at, i) => { const b = document.querySelector('#shSeg [data-sm="' + i + '"]'); if (b) b.textContent = (i ? '来月' : '今月') + (at ? '（確定）' : '（未確定）'); });
+    $('shHead').innerHTML = '<div class="sh-head"><b style="font-size:17px">' + esc(r.label) + '</b>' +
+      (r.fixAt ? '<span class="fx ok">確定（' + esc(r.fixAt) + '）</span>' : '<span class="fx un">未確定</span>') + '</div>' +
+      '<div class="sh-sum">' + (r.fixAt ? '' : 'まだ確定していないため、変わることがあります。') + '出勤予定 ' + r.days + '日' + (r.days ? '・' + hmText(r.minutes) : '') + '</div>';
+    const today = (() => { const d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })();
+    $('shList').innerHTML = r.rows.map(x => {
+      const chip = x.p || x.s ? '<span class="pc" style="' + esc(shFill(x.color || '#e2e8f0', x.fill)) + '">' + esc(x.p || '時刻指定') + '</span>' : '<span class="pc none">—</span>';
+      const lines = [];
+      if (x.s) lines.push(esc(x.s) + '〜' + esc(x.e));
+      if (x.cal && !(x.off && x.p === x.cal.t && !x.cal.name)) lines.push('<small>' + esc(x.cal.name || x.cal.t) + '</small>');
+      if (x.memo) lines.push('<small>' + esc(x.memo) + '</small>');
+      if (x.leave.length) lines.push('<span>' + x.leave.map(l => '<span class="sh-lv' + (l.wait ? ' wait' : '') + '">' + esc(l.label) + '</span>').join('') + '</span>');
+      return '<div class="sh-row' + (x.k === today ? ' today' : '') + '"><span class="dd' + (x.dow === '日' ? ' sun' : x.dow === '土' ? ' sat' : '') + '">' + x.d + '日（' + x.dow + '）</span>' + chip + '<span class="tx">' + lines.join('') + '</span></div>';
+    }).join('');
+  }
+  async function shLoad(which) {
+    shWhich = which;
+    document.querySelectorAll('#shSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.sm) === which));
+    $('shHead').innerHTML = ''; $('shList').innerHTML = '<div class="lv-note">読み込み中…</div>';
+    const seq = ++shSeq;
+    try { const r = await call('mobileShifts', token, which); if (seq === shSeq) shRender(r); } catch (e) { handleErr(e); }
+  }
+  $('shiftOpen').onclick = () => { $('shiftOpen').classList.add('hidden'); $('shiftBox').classList.remove('hidden'); shLoad(0); };
+  $('shiftClose').onclick = () => { $('shiftBox').classList.add('hidden'); $('shiftOpen').classList.remove('hidden'); };
+  $('shSeg').onclick = e => { const b = e.target.closest('[data-sm]'); if (b) shLoad(Number(b.dataset.sm)); };
+
+  /* ---------- 打刻修正の依頼 ---------- */
+  const brkSel = $('fxBrk');
+  for (let m = 0; m <= 180; m += 5) brkSel.add(new Option(m + '分', m));
+  const endText = v => String(v || '');
+  function fxFill(d) { // その日の今の記録を入力欄に入れる
+    $('fxNow').textContent = '今の記録：' + (d.start || d.end ? '出勤 ' + (d.start || '—') + '／退勤 ' + (d.end || '—') + '／休憩 ' + (d.brk || 0) + '分' : '打刻なし') +
+      (d.flags && d.flags.length ? '（' + d.flags.join('・') + '）' : '');
+    $('fxStart').value = d.start || '';
+    const e = endText(d.end);
+    $('fxNext').checked = e.charAt(0) === '翌';
+    $('fxEnd').value = e.replace(/^翌/, '');
+    $('fxBrk').value = '';
+  }
+  function fxRender(info) {
+    $('fxDate').max = info.today; $('fxDate').min = info.min;
+    const ms = info.missing || [];
+    $('fxMiss').innerHTML = ms.length ? '<div class="lv-note" style="margin-top:4px">打刻漏れの可能性がある日（押すと選べます）</div>' + ms.map(m =>
+      '<button class="miss" data-day="' + m.date + '"><b>' + md(m.date) + '（' + m.dow + '）</b> 出勤 ' + (m.start || '—') + '／退勤 ' + (m.end || '—') +
+      '<small>' + esc(m.flags.join('・')) + '</small></button>').join('') : '<div class="lv-note">この1か月に打刻漏れの可能性がある日はありません。</div>';
+    const rs = info.requests || [];
+    $('fxReqs').innerHTML = rs.length ? rs.map(r => '<div class="req"><div>' +
+      '<div class="d">' + md(r.date) + '（' + dowOf(r.date) + '）</div>' +
+      '<div class="r">出勤 ' + esc(r.start) + '／退勤 ' + (r.end ? (r.next ? '翌' : '') + esc(r.end) : '—') + (r.brk != null ? '／休憩 ' + r.brk + '分' : '') + '</div>' +
+      '<div class="r">理由：' + esc(r.reason) + '</div>' +
+      (r.status === '却下' && r.memo ? '<div class="r">却下の理由：' + esc(r.memo) + '</div>' : '') +
+      '<div class="r">依頼 ' + esc(String(r.at).slice(5, 16)) + '</div></div>' +
+      '<div style="text-align:right"><span class="st ' + esc(r.status) + '">' + esc(r.status) + '</span>' +
+      (r.status === '依頼中' ? '<br><button class="wd" data-fwd="' + esc(r.rid) + '">取り下げる</button>' : '') + '</div></div>').join('')
+      : '<div class="lv-note">依頼はまだありません。</div>';
+  }
+  async function fxPick(date) {
+    $('fxDate').value = date;
+    $('fxNow').textContent = '今の記録を読み込み中…';
+    try { fxFill(await call('mobileFixDay', token, date)); } catch (e) { handleErr(e); }
+  }
+  $('fixOpen').onclick = async () => {
+    $('fixOpen').classList.add('hidden'); $('fixBox').classList.remove('hidden');
+    $('fxMiss').innerHTML = '<div class="lv-note">読み込み中…</div>'; $('fxReqs').innerHTML = ''; $('fxNow').textContent = '';
+    try {
+      const info = await call('mobileFixInfo', token);
+      fxRender(info);
+      if (info.missing && info.missing.length && !$('fxDate').value) fxPick(info.missing[0].date);
+    } catch (e) { handleErr(e); }
+  };
+  $('fixClose').onclick = () => { $('fixBox').classList.add('hidden'); $('fixOpen').classList.remove('hidden'); };
+  $('fxMiss').onclick = e => { const b = e.target.closest('[data-day]'); if (b) fxPick(b.dataset.day); };
+  $('fxDate').onchange = () => { if ($('fxDate').value) fxPick($('fxDate').value); };
+  $('fxSend').onclick = async () => {
+    const f = { date: $('fxDate').value, start: $('fxStart').value, end: $('fxEnd').value, next: $('fxNext').checked, brk: $('fxBrk').value, reason: $('fxReason').value.trim() };
+    if (!f.date) return result('ng', '対象日を選んでください');
+    if (!f.start) return result('ng', '出勤時刻を入力してください');
+    if (f.end && !f.next && f.end <= f.start) return result('ng', '退勤は出勤より後の時刻にしてください', '日をまたいだ場合は「退勤が翌日」にチェックしてください');
+    if (!f.reason) return result('ng', '理由を入力してください', '例：退勤の打刻を忘れた');
+    $('fxSend').disabled = true;
+    result('busy', '依頼中…');
+    try {
+      fxRender(await call('mobileFixRequest', token, f));
+      $('fxReason').value = '';
+      result('ok', '打刻の修正を依頼しました', md(f.date) + '　出勤 ' + f.start + '／退勤 ' + (f.end ? (f.next ? '翌' : '') + f.end : '—') + '。管理者が承認すると反映されます');
+    } catch (e) { handleErr(e); }
+    $('fxSend').disabled = false;
+  };
+  $('fxReqs').onclick = async e => {
+    const b = e.target.closest('[data-fwd]'); if (!b) return;
+    if (!confirm('この依頼を取り下げますか？')) return;
+    b.disabled = true;
+    try { fxRender(await call('mobileFixWithdraw', token, b.dataset.fwd)); result('ok', '依頼を取り下げました'); } catch (e) { handleErr(e); b.disabled = false; }
+  };
+
+  $('logoutBtn').onclick = async () => {
+    if (!confirm('ログアウトしますか？')) return;
+    try { await call('mobileLogout', token); } catch (e) {}
+    token = null; store(TOKEN_KEY, null); showLogin(); $('result').className = 'card';
+  };
+
+  $('grid').onclick = async e => {
+    const b = e.target.closest('button'); if (!b || busy) return;
+    busy = true; setButtons(false);
+    try {
+      if (!geoFresh()) result('busy', '現在地を取得中…', '数秒かかることがあります');
+      const geo = await getGeo();
+      result('busy', '打刻中…', `位置を取得しました（誤差 約${Math.round(geo.acc)}m）`);
+      const r = await call('mobilePunch', token, b.dataset.type, geo);
+      const place = r.near ? `${r.near}から約${r.dist}m・${r.judge}` : r.judge;
+      result('ok', `${r.typeLabel} ${r.time}`, `${r.date} に打刻しました（${place}）`);
+      warn(r.warning);
+      renderStatus(r.status);
+      if (navigator.vibrate) navigator.vibrate(80);
+    } catch (err) { handleErr(err); }
+    busy = false; setButtons(true);
+  };
+  function setButtons(on) { document.querySelectorAll('#grid button').forEach(b => b.disabled = !on); }
+
+  /* 位置情報の先読み：打刻画面を開いたら（すでに許可されていれば）裏で現在地を取り始め、
+     ボタンを押したときは1分以内に取れた位置（誤差100m以内）をすぐ使う。3分たったら止める（電池のため） */
+  let geoLast = null, geoWatch = null, geoStop = null;
+  async function geoWarm() {
+    if (!navigator.geolocation || document.hidden) return;
+    try { const st = navigator.permissions && await navigator.permissions.query({ name: 'geolocation' }); if (!st || st.state !== 'granted') return; } catch (e) { return; }
+    if (geoWatch == null) geoWatch = navigator.geolocation.watchPosition(
+      p => { geoLast = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() }; },
+      () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    clearTimeout(geoStop); geoStop = setTimeout(geoCool, 180000);
+  }
+  function geoCool() { if (geoWatch != null) navigator.geolocation.clearWatch(geoWatch); geoWatch = null; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) geoCool(); else if (token && !$('punchBox').classList.contains('hidden')) geoWarm(); });
+  const geoFresh = () => geoLast && Date.now() - geoLast.t < 60000 && geoLast.acc <= 100 ? geoLast : null;
+
+  // GPS取得
+  function getGeo() {
+    const g = geoFresh();
+    if (g) return Promise.resolve(g);
+    return new Promise((ok, ng) => {
+      if (!navigator.geolocation) return ng(new Error('この端末は位置情報に対応していません'));
+      navigator.geolocation.getCurrentPosition(
+        p => { geoLast = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() }; ok(geoLast); geoWarm(); },
+        e => ng(new Error(
+          e.code === 1 ? '位置情報の利用が許可されていません。ブラウザ（またはスマホの設定）で位置情報を「許可」にしてください'
+          : e.code === 3 ? '位置情報の取得がタイムアウトしました。電波の良い場所でもう一度お試しください'
+          : '位置情報を取得できませんでした')),
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    });
+  }
+</script>
+</body>
+</html>

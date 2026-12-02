@@ -2066,10 +2066,11 @@
     }
     $('calYear').innerHTML = h;
     const keys = {}; Object.keys((calData && calData.cal) || {}).forEach(k => { keys[k] = 1; }); Object.keys(calPend).forEach(k => { if (k.slice(0, 4) === String(calYear)) keys[k] = 1; });
-    const list = Object.keys(keys).sort().map(k => [k, calRawGet(k)]).filter(x => x[1]).map(([k, c]) => [k, c.t === CAL_NONE ? { t: '（繰り返しを外した日）', name: '' } : c]);
+    const sameAsRule = (k, c) => { const r = calRuleHit(k); return !!r && !(k in calPend) && r.t === c.t && (r.name || '') === (c.name || ''); }; // 繰り返しと同じ内容の日ごとの登録は一覧に出さない
+    const list = Object.keys(keys).sort().map(k => [k, calRawGet(k)]).filter(x => x[1] && !sameAsRule(x[0], x[1])).map(([k, c]) => [k, c.t === CAL_NONE ? { t: '（繰り返しを外した日）', name: '' } : c]);
     let nOff = 0, nAll = 0;
     for (let m = 1; m <= 12; m++) for (let d = 1; d <= new Date(calYear, m, 0).getDate(); d++) { const c = calGet(calKey(calYear, m, d)); if (c) { nAll++; if (calOff(c)) nOff++; } }
-    $('calList').innerHTML = '<thead><tr><th colspan="5">' + calYear + '年：入っている日 ' + nAll + '日（うち休み ' + nOff + '日）。下は日ごとの登録 ' + list.length + '件（繰り返しの分は除く）</th></tr></thead><tbody>' +
+    $('calList').innerHTML = '<thead><tr><th colspan="5">' + calYear + '年：入っている日 ' + nAll + '日（うち休み ' + nOff + '日）。下は日ごとの登録 ' + list.length + '件（繰り返しの分と、繰り返しと同じ内容の登録は除く）</th></tr></thead><tbody>' +
       (list.map(([k, c]) => '<tr' + (k in calPend ? ' style="background:#fffbeb"' : '') + '><td>' + Number(k.slice(5, 7)) + '/' + Number(k.slice(8, 10)) + '</td><td>' + '日月火水木金土'[new Date(calYear, Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10))).getDay()] + '</td><td>' + esc(c.t) + '</td><td>' + esc(c.name || '') + '</td><td><button type="button" class="btn" data-cdel="' + k + '" style="padding:2px 10px">消す</button></td></tr>').join('') ||
       '<tr><td colspan="5" class="help">登録はまだありません。「祝日を自動入力」で祝日を入れられます。</td></tr>') + '</tbody>';
     renderCalTy();

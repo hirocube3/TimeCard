@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理者画面</title>
+<meta name="robots" content="noindex">
+<script>window.GAS_API_URL = "https://script.google.com/macros/s/AKfycbwpRduuwVM_I6LI4LlTnyvAMJH8vQ-niXvVkT0NLujSnmQgUna0BhOVxOq41OADNdPiQQ/exec";</script>
+<style>
+  :root { --bg:#f1f5f9; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0; --pri:#0f172a; --ok:#16a34a; --warn:#d97706; --err:#dc2626; }
+  * { box-sizing:border-box; }
+  :root { --tab-h:52px; --field-h:44px; } /* 選択タブの高さ（全タブ共通）／入力欄・プルダウンの高さ（共通） */
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--fg); font-size:15px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; background:#0f172a; color:#fff; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:18px; margin:0; }
+  header .act { display:flex; gap:8px; }
+  header a, header button { color:#fff; background:rgba(255,255,255,.12); border:0; border-radius:8px; padding:8px 12px; font-size:14px; text-decoration:none; cursor:pointer; }
+  .wrap { max-width:960px; margin:0 auto; padding:20px 16px 60px; }
+  .card { background:#fff; border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.06); margin-bottom:16px; }
+  .tabs { display:flex; gap:4px; margin-bottom:16px; overflow-x:auto; }
+  .tabs button { flex:1; min-width:90px; height:var(--tab-h); padding:0 12px; display:flex; align-items:center; justify-content:center; border:0; border-radius:10px; background:#e2e8f0; font-size:15px; font-weight:600; color:var(--muted); cursor:pointer; }
+  .tabs button.on { background:#0f172a; color:#fff; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .bar h2 { font-size:17px; margin:0; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  tr.off td { color:#94a3b8; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; background:#e2e8f0; color:var(--muted); white-space:nowrap; }
+  .tab-badge { display:inline-block; min-width:20px; margin-left:6px; padding:1px 6px; border-radius:99px; background:#dc2626; color:#fff; font-size:12px; line-height:18px; vertical-align:middle; }
+  #fxReqBox { margin:0 0 16px; padding:12px 14px; border:1px solid #fcd34d; background:#fffbeb; border-radius:12px; }
+  #fxReqBox.calm { border-color:var(--line); background:#f8fafc; }
+  #fxReqBox table td, #fxReqBox table th { white-space:nowrap; }
+  #fxReqBox .memo { width:160px; min-height:32px; height:32px; padding:4px 8px; font-size:13px; }
+  #fxReqBox .rb { padding:4px 10px; font-size:12px; }
+  #reqHistBox { padding:12px 14px; border:1px solid var(--line); background:#f8fafc; border-radius:12px; }
+  #reqHistBox table td, #reqHistBox table th { white-space:nowrap; }
+  #lvReqBox { margin:0 0 16px; padding:12px 14px; border:1px solid #fcd34d; background:#fffbeb; border-radius:12px; }
+  #lvReqBox.calm { border-color:var(--line); background:#f8fafc; }
+  #lvReqBox table td, #lvReqBox table th { white-space:nowrap; }
+  #lvReqBox .memo { width:160px; min-height:32px; height:32px; padding:4px 8px; font-size:13px; }
+  #lvReqBox .rb { padding:4px 10px; font-size:12px; }
+  .tag.ok { background:#dcfce7; color:#166534; } .tag.warn { background:#fef3c7; color:#92400e; } .tag.err { background:#fee2e2; color:#991b1b; }
+  button.btn { padding:9px 14px; border-radius:9px; border:1px solid var(--line); background:#fff; font-size:14px; cursor:pointer; }
+  button.pri { background:var(--pri); color:#fff; border-color:var(--pri); }
+  button.danger { color:var(--err); border-color:#fecaca; }
+  button:disabled { opacity:.5; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  input, select { width:100%; font-size:16px; padding:10px; border:1px solid #cbd5e1; border-radius:9px; background:#fff; }
+  input[type=checkbox] { width:auto; transform:scale(1.3); margin-right:8px; }
+  /* 入力欄とプルダウンの高さをそろえる（日付・時刻・数値の入力欄も同じ高さ） */
+  input:not([type=checkbox]):not([type=radio]), select { height:var(--field-h); padding-top:0; padding-bottom:0; line-height:normal; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  /* 3つの項目を横一列に並べる（スマホなど狭い画面では縦に並べる） */
+  .row3 { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; }
+  @media (max-width:640px) { .row3 { grid-template-columns:1fr; } }
+  .help { font-size:12px; color:var(--muted); margin-top:4px; }
+  .copy { display:flex; gap:8px; } .copy input { font-size:13px; }
+  .hidden { display:none !important; }
+  .empty { color:var(--muted); text-align:center; padding:24px; }
+  /* モーダル */
+  .modal { position:fixed; inset:0; background:rgba(15,23,42,.5); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .modal .box { background:#fff; border-radius:16px; padding:22px; width:100%; max-width:460px; max-height:92vh; overflow:auto; }
+  .modal h3 { margin:0 0 6px; }
+  .modal .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap; }
+  .modal .sub { border-top:1px solid var(--line); margin-top:18px; padding-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+  /* 通知 */
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#0f172a; color:#fff; padding:12px 18px; border-radius:10px; font-size:14px; z-index:20; max-width:90vw; display:none; }
+  #toast.err { background:var(--err); }
+  /* 処理中パネル：いま何を読み込み・計算しているかを表示 */
+  #busy { position:fixed; top:70px; left:50%; transform:translateX(-50%); width:min(540px, 94vw); background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 30px rgba(15,23,42,.18); padding:14px 16px 12px; z-index:30; font-size:13px; }
+  #busy .bh { display:flex; align-items:center; gap:10px; }
+  #busy .bt { flex:1; font-weight:700; font-size:14px; color:var(--fg); }
+  #busy .bs { font-variant-numeric:tabular-nums; color:var(--muted); font-size:12px; white-space:nowrap; }
+  #busy .spin { width:18px; height:18px; border-radius:50%; border:3px solid #e2e8f0; border-top-color:#2563eb; animation:bspin .8s linear infinite; flex:0 0 auto; }
+  #busy .bar2 { height:4px; border-radius:99px; background:#e2e8f0; overflow:hidden; margin:10px 0 8px; position:relative; }
+  #busy .bar2 i { position:absolute; top:0; bottom:0; width:35%; border-radius:99px; background:#2563eb; animation:bslide 1.3s ease-in-out infinite; }
+  #busy .bc { color:#1d4ed8; font-weight:600; }
+  #busy .bc::before { content:'▶ '; font-size:10px; vertical-align:1px; }
+  #busy ul { list-style:none; margin:6px 0 0; padding:0; color:var(--muted); font-size:12px; max-height:96px; overflow:hidden; }
+  #busy li::before { content:'✓ '; color:#16a34a; font-weight:700; }
+  #busy .bn { margin-top:8px; font-size:12px; color:#92400e; background:#fffbeb; border-radius:8px; padding:6px 8px; }
+  @keyframes bspin { to { transform:rotate(360deg); } }
+  @keyframes bslide { 0% { left:-35%; } 100% { left:100%; } }
+  .busy-mirror { color:#1d4ed8 !important; }
+  .login { max-width:380px; margin:10vh auto 0; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin:12px 0; }
+  .stat { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat .k { font-size:12px; color:var(--muted); } .stat .v { font-size:20px; font-weight:700; margin-top:2px; }
+  .stat.warn .v { color:var(--warn); } .stat.list .v { font-size:14px; line-height:1.6; } .stat.err .v { color:var(--err); }
+  table.ts th, table.ts td { padding:6px 6px; font-size:13px; white-space:nowrap; text-align:right; }
+  table.ts th:nth-child(-n+5), table.ts td:nth-child(-n+5), table.ts .note { text-align:left; }
+  table.ts td.shf { font-size:12px; } table.ts td.shf .sp { display:inline-block; padding:1px 6px; border-radius:6px; border:1px solid rgba(0,0,0,.08); color:#0f172a; } table.ts td.shf small { color:#64748b; margin-left:4px; }
+  table.ts td.note .late { color:#c2410c; font-weight:700; }
+  /* 休暇・注意の欄も1行で表示し、数字だけの行と同じ高さにそろえる（入りきらない分は「…」。マウスを乗せると全文） */
+  table.ts td.note { white-space:nowrap; color:var(--err); font-size:12px; min-width:140px; max-width:340px; overflow:hidden; text-overflow:ellipsis; }
+  table.ts td.note .fix { color:#2563eb; }
+  table.ts td.note .rqf { color:#a16207; font-weight:700; }
+  table.ts tr td.reqv { background:#fef9c3 !important; } /* 打刻修正の依頼を承認して反映した値 */
+  table.ts .act { text-align:center; }
+  table.ts > thead th:nth-child(n) { text-align:center; } /* 見出しの行（日付〜詳細）はすべて中央ぞろえ */
+  table.ts .act button { padding:4px 10px; font-size:12px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  table.ts tbody tr:not(.total):hover td { background:#f8fafc; }
+  table.ts tr.sun td { background:#fee2e2; } table.ts tr.sun td:nth-child(2) { color:#dc2626; font-weight:700; }
+  table.ts td.note .hol { display:inline-block; padding:0 6px; border-radius:99px; background:#dc2626; color:#fff; font-size:11px; margin-right:4px; } table.ts tr.sat td { background:#eff6ff; }
+  table.ts tr.total td { font-weight:700; background:#f1f5f9; }
+  table.ts td.empty { color:var(--muted); text-align:center; font-size:13px; }
+  .emp-tabs { display:flex; gap:6px; overflow-x:auto; border-bottom:2px solid #0f172a; margin-top:4px; }
+  .emp-tab { flex:0 0 auto; min-width:90px; height:var(--tab-h); padding:0 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid var(--line); border-bottom:none; border-radius:10px 10px 0 0; background:#f1f5f9; color:var(--fg); text-align:center; line-height:1.35; cursor:pointer; font-family:inherit; }
+  .emp-tab .no { display:block; font-size:12px; color:var(--muted); }
+  .emp-tab .nm { display:block; font-size:14px; font-weight:700; white-space:nowrap; }
+  .emp-tab.on { background:#0f172a; border-color:#0f172a; color:#fff; }
+  .emp-tab.on .no { color:#cbd5e1; }
+  .emp-tab.inactive { opacity:.55; }
+  /* 休憩（午前小休憩・昼休憩・午後小休憩）を横一列に並べる（狭い画面では縦） */
+  #breakRows { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-top:10px; }
+  @media (max-width:640px) { #breakRows { grid-template-columns:1fr; } }
+  .brk-row label { margin-top:0; }
+  /* 会社カレンダー */
+  .cal-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 8px; }
+  .cal-bar input#calName { width:200px; height:36px; font-size:14px; }
+  .cal-pal button { border:2px solid transparent; border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; color:#0f172a; }
+  .cal-pal button.on { border-color:#0f172a; }
+  .cal-year { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; user-select:none; }
+  .cal-m { border:1px solid var(--line); border-radius:10px; padding:8px; background:#fff; }
+  .cal-m h4 { margin:0 0 6px; font-size:14px; }
+  .cal-m table { width:100%; border-collapse:separate; border-spacing:2px; table-layout:fixed; font-size:12px; }
+  .cal-m th { font-weight:600; color:#64748b; font-size:11px; padding:1px 0; text-align:center; }
+  .cal-m td { text-align:center; padding:0; height:34px; vertical-align:top; cursor:pointer; border-radius:6px; overflow:hidden; }
+  .cal-m td:hover { box-shadow:inset 0 0 0 2px #0f172a; }
+  .cal-m td.x { cursor:default; } .cal-m td.x:hover { box-shadow:none; }
+  .cal-m td .n { display:block; font-weight:600; line-height:16px; margin-top:2px; }
+  .cal-m td .t { display:block; font-size:9px; line-height:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 1px; }
+  .cal-m td.sun .n, .cal-m td.lh .n { color:#dc2626; } .cal-m td.sat .n { color:#2563eb; }
+  #calRuWrap select { width:auto; height:32px; padding:0 8px; font-size:13px; } #calRuWrap table.cal-ty td { padding:4px 12px 4px 0; }
+  details.cal-types { margin-top:16px; } details.cal-types summary { cursor:pointer; font-weight:700; }
+  table.cal-ty { border-collapse:collapse; margin-top:8px; font-size:13px; } table.cal-ty td, table.cal-ty th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  table.cal-ty input.nm { width:120px; height:32px; } table.cal-ty input[type=color] { width:44px; height:32px; padding:2px; } table.cal-ty select { width:auto; height:32px; }
+  .cal-m td.pend { outline:2px dashed #f59e0b; outline-offset:-2px; }
+  .cal-m td.today .n { text-decoration:underline; }
+  table.cal-list { margin-top:14px; border-collapse:collapse; font-size:13px; } table.cal-list td, table.cal-list th { padding:4px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  table.sh-grid th small.cn { color:#dc2626; font-size:9px; max-width:48px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } table.sh-grid th small.cn.ev { color:#0369a1; }
+  table.ts td.note .calf { color:#b91c1c; font-weight:600; }
+  .sh-month { display:inline-flex; align-items:center; gap:6px; } .sh-month b { min-width:110px; text-align:center; font-size:15px; }
+  .sh-month .btn { padding:4px 12px; }
+  .sh-fix { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 6px; }
+  .sh-fix button { border:2px solid var(--line); background:#fff; border-radius:8px; padding:6px 10px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; color:#64748b; line-height:1.25; width:200px; white-space:nowrap; } /* 2つのボタンは同じ幅（確定日時が入っても変わらない） */
+  .sh-fix button small { display:block; font-size:11px; font-weight:400; }
+  .sh-fix button.un.on { background:#fff7ed; border-color:#f59e0b; color:#9a3412; }
+  .sh-fix button.ok.on { background:#dcfce7; border-color:#16a34a; color:#166534; }
+  .sh-pal { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; }
+  .sh-pal button { border:2px solid transparent; border-radius:8px; padding:6px 10px; font-size:13px; cursor:pointer; font-family:inherit; color:#0f172a; line-height:1.25; }
+  .sh-pal button small { display:block; font-size:11px; color:#475569; }
+  .sh-pal button.on { border-color:#0f172a; box-shadow:0 0 0 2px #fff inset; }
+  .sh-pal .cust { display:inline-flex; gap:4px; align-items:center; font-size:12px; }
+  .sh-pal .cust input { height:30px; padding:2px 4px; font-size:13px; }
+  .sh-scroll { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:10px; }
+  table.sh-grid { border-collapse:separate; border-spacing:0; font-size:12px; user-select:none; }
+  table.sh-grid th, table.sh-grid td { border-right:1px solid #eef2f7; border-bottom:1px solid #eef2f7; padding:0; text-align:center; white-space:nowrap; }
+  table.sh-grid thead th { position:sticky; top:0; background:#f8fafc; z-index:2; padding:4px 2px; min-width:34px; font-weight:600; }
+  table.sh-grid thead th small { display:block; font-weight:400; color:#64748b; }
+  table.sh-grid th.hol, table.sh-grid th.hol small { color:#dc2626; } table.sh-grid th.sat, table.sh-grid th.sat small { color:#2563eb; }
+  table.sh-grid .nm { position:sticky; left:0; background:#fff; z-index:1; text-align:left; padding:4px 8px; box-sizing:border-box; width:130px; min-width:130px; max-width:130px; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  /* 名前の右の「日数」「時間」も横スクロールで固定 */
+  table.sh-grid .sd, table.sh-grid .st { position:sticky; z-index:1; box-sizing:border-box; padding:4px 6px; }
+  table.sh-grid .sd { left:130px; width:48px; min-width:48px; }
+  table.sh-grid .st { left:178px; width:60px; min-width:60px; box-shadow:inset -2px 0 0 #cbd5e1; }
+  table.sh-grid thead .sd, table.sh-grid thead .st, table.sh-grid tfoot .sd, table.sh-grid tfoot .st { z-index:3; }
+  table.sh-grid thead .nm { z-index:3; background:#f8fafc; }
+  table.sh-grid .nm small { display:block; color:#64748b; font-weight:400; }
+  table.sh-grid td.c { height:34px; min-width:34px; cursor:pointer; font-size:11px; line-height:1.15; }
+  /* 日付のマスは全角4文字分（11px×4＋左右の余白）の幅にそろえる */
+  table.sh-grid td.c, table.sh-grid th.dc { box-sizing:border-box; width:52px; min-width:52px; max-width:52px; padding-left:2px; padding-right:2px; overflow:hidden; text-overflow:ellipsis; }
+  table.sh-grid td.c .lvb { max-width:100%; }
+  table.sh-grid td.c:hover { box-shadow:inset 0 0 0 2px #0f172a; }
+  table.sh-grid td.c .hl { display:block; color:#dc2626; font-size:9px; font-weight:700; line-height:1.1; }
+  table.sh-grid td.c.off { background-image:repeating-linear-gradient(45deg,#f8fafc 0 4px,#fff 4px 8px); }
+  table.sh-grid td.c.pend { outline:2px dashed #f59e0b; outline-offset:-3px; }
+  table.sh-grid td.c small { display:block; color:#475569; font-size:10px; }
+  .lvb { display:block; margin:1px auto 0; padding:0 3px; border-radius:4px; font-size:9px; line-height:14px; font-weight:700; color:#fff; background:#16a34a; white-space:nowrap; max-width:60px; overflow:hidden; text-overflow:ellipsis; }
+  .lvb.wait { background:#fff7ed; color:#c2410c; border:1px dashed #f97316; }
+  table.sh-one .lvb { display:inline-block; margin:0 4px 0 0; max-width:none; font-size:11px; line-height:18px; padding:0 6px; }
+  .sh-legend { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:12px; color:#475569; margin:2px 0 6px; } .sh-legend > span { display:inline-flex; align-items:center; white-space:nowrap; } .sh-legend select { width:auto; height:28px; font-size:13px; padding:0 6px; border-radius:6px; } .sh-legend .help { display:inline; margin:0 0 0 6px; white-space:normal; } .sh-legend .lvb { display:inline-block; margin:0 4px 0 0; }
+  table.sh-grid td.sum { padding:4px 8px; font-weight:600; background:#f8fafc; }
+  table.sh-grid tfoot td { background:#f1f5f9; font-weight:600; padding:4px 2px; position:sticky; bottom:0; }
+  table.sh-one { border-collapse:collapse; width:100%; margin-top:8px; font-size:13px; }
+  table.sh-one th, table.sh-one td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; white-space:nowrap; }
+  table.sh-one tr.hol td { background:#fee2e2; } table.sh-one tr.sat td { background:#eff6ff; } table.sh-one tr.pend td { background:#fffbeb; }
+  table.sh-one select, table.sh-one input { height:32px; padding:2px 6px; font-size:13px; }
+  table.sh-one select { width:auto; min-width:170px; } table.sh-one input[type=time] { width:auto; } table.sh-one .help { display:inline; margin:0 0 0 6px; font-size:12px; }
+  table.sh-one input.memo { width:200px; } table.sh-one input.brk { width:70px; }
+  table.sh-pat { border-collapse:collapse; font-size:13px; } table.sh-pat th, table.sh-pat td { padding:4px 6px; text-align:left; border-bottom:1px solid var(--line); }
+  table.sh-pat td.ord { white-space:nowrap; } table.sh-pat td.ord .btn { padding:2px 8px; min-width:0; margin-right:2px; }
+  table.sh-pat select.fl { width:auto; height:32px; padding:0 6px; font-size:13px; } table.sh-pat .fsw { display:inline-block; width:28px; height:20px; border-radius:4px; border:1px solid #cbd5e1; vertical-align:middle; margin-left:6px; }
+  table.sh-pat input { height:32px; padding:2px 6px; font-size:13px; } table.sh-pat input.nm { width:90px; } table.sh-pat input.bk { width:70px; } table.sh-pat input[type=color] { width:44px; padding:0 2px; }
+  .seg { display:inline-flex; height:var(--tab-h); background:#e2e8f0; border-radius:10px; padding:4px; gap:2px; }
+  .seg button { height:100%; border:0; background:transparent; padding:0 16px; border-radius:8px; font-size:14px; font-weight:600; color:var(--muted); cursor:pointer; font-family:inherit; }
+  .seg button.on { background:#fff; color:var(--fg); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  table.lv th, table.lv td { padding:8px 6px; font-size:13px; white-space:nowrap; }
+  table.lv .num { text-align:right; }
+  table.lv td.wrap { white-space:normal; min-width:150px; font-size:12px; }
+  table.lv tr.click { cursor:pointer; } table.lv tr.click:hover td { background:#f8fafc; }
+  table.lv tr.dead td { color:#94a3b8; }
+  h3.sub { font-size:15px; margin:22px 0 6px; }
+  table.ts tr.offd td { background:#f8fafc; color:#64748b; }
+  table.ts td.note .offb { display:inline-block; padding:0 6px; border-radius:99px; background:#64748b; color:#fff; font-size:11px; margin-right:4px; }
+  table.ts td.note .lvm.abs { color:#dc2626; } table.ts td.note .lvm.oth { color:#2563eb; }
+  .dow-checks { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .dow-checks label { display:inline-flex; align-items:center; gap:4px; margin:0; padding:6px 10px; border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:14px; cursor:pointer; }
+  .dow-checks input { transform:none; margin:0; }
+  table.ts td.ed { cursor:text; position:relative; }
+  table.ts td.ed:hover { background:#fef9c3 !important; box-shadow:inset 0 0 0 1px #facc15; }
+  table.ts td.ed:empty::after { content:'＋'; color:#cbd5e1; }
+  table.ts tr.editing td { background:#fffbeb !important; }
+  table.ts tr.editing input, table.ts tr.editing select { font-size:13px; height:30px; padding:0 6px; border-radius:6px; width:auto; }
+  table.ts tr.editing input[type=time] { width:112px; }
+  table.ts tr.editing label.nx { display:inline-flex; align-items:center; gap:2px; font-size:11px; color:var(--muted); margin:0 0 0 4px; }
+  table.ts tr.editing label.nx input { transform:none; margin:0; }
+  table.ts tr.saving td { opacity:.55; }
+  table.ts .act button.sv { background:#0f172a; color:#fff; border-color:#0f172a; }
+  table.ts td.note .lvm { color:#16a34a; font-weight:600; }
+  table.ts select.lvsel { font-size:12px; height:26px; padding:0 6px; border-radius:6px; border:1px solid var(--line); background:#fff; max-width:150px; width:auto; margin:0; }
+  table.ts select.lvsel.has { border-color:#16a34a; color:#166534; font-weight:600; background:#f0fdf4; }
+  table.ts select.lvsel.abs { border-color:#dc2626; color:#b91c1c; background:#fef2f2; }
+  table.ts select.lvsel.off { color:#64748b; }
+  table.ts td.note .flg { display:inline; margin-left:6px; }
+  /* 勤怠表：まだ保存していない修正 */
+  table.ts tr.pend td { background:#fff7ed !important; }
+  table.ts tr.pend td:first-child { box-shadow:inset 4px 0 0 #f97316; }
+  table.ts td.calc { color:#94a3b8; font-size:11px; }
+  .pendbar.keep.hidden { display:flex !important; visibility:hidden; } /* シフト表：出たり消えたりで表がずれないよう場所は空けておく */
+  .pendbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; border-radius:10px; padding:8px 12px; margin:6px 0 8px; font-size:13px; position:sticky; top:0; z-index:5; }
+  .pendbar b { font-size:14px; }
+  tr.pend-del td { text-decoration:line-through; color:#94a3b8; }
+  tr.pend-del td:last-child { text-decoration:none; }
+  tr.pend-new td { background:#fff7ed; }
+  .pendbar .sp { flex:1; }
+  /* 有給休暇管理：年5日の取得義務の進み具合で行を塗り分ける */
+  tr.ob-red td { background:#fee2e2; }     /* 2日未満 */
+  tr.ob-yellow td { background:#fef9c3; }  /* 2日以上5日未満 */
+  tr.ob-blue td { background:#dbeafe; }    /* 5日以上（達成） */
+  /* 対象月のカレンダー（年を切り替えて12か月から選ぶ） */
+  .ts-mrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ts-all { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .ts-all-lbl { font-size:13px; color:var(--muted, #64748b); }
+  .ts-all .btn { height:var(--field-h); }
+  .mpick { position:relative; display:inline-flex; gap:6px; align-items:center; }
+  .mpick > button { height:var(--field-h); border:1px solid #cbd5e1; background:#fff; border-radius:9px; font-size:16px; cursor:pointer; font-family:inherit; color:var(--fg); }
+  .mpick .mp-nav { width:44px; font-size:20px; line-height:1; }
+  .mpick .mp-cur { min-width:170px; padding:0 14px; font-weight:600; display:inline-flex; align-items:center; justify-content:space-between; gap:10px; }
+  .mpick .mp-cur::after { content:'📅'; font-size:16px; }
+  .mp-pop { position:absolute; top:calc(100% + 6px); left:50px; z-index:25; width:290px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 30px rgba(15,23,42,.18); padding:12px; }
+  .mp-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .mp-head b { font-size:16px; }
+  .mp-head button, .mp-foot button { border:1px solid var(--line); background:#fff; border-radius:8px; height:34px; min-width:34px; cursor:pointer; font-size:16px; font-family:inherit; }
+  .mp-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .mp-grid button { height:44px; border:1px solid var(--line); background:#f8fafc; border-radius:8px; font-size:15px; cursor:pointer; font-family:inherit; color:var(--fg); }
+  .mp-grid button:hover { background:#e0e7ff; }
+  .mp-grid button.now { border-color:#2563eb; color:#1d4ed8; font-weight:700; }
+  .mp-grid button.on { background:#0f172a; border-color:#0f172a; color:#fff; font-weight:700; }
+  .mp-foot { display:flex; justify-content:flex-end; margin-top:8px; }
+  .mp-foot button { padding:0 12px; font-size:13px; }
+  .ob-legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:8px; }
+  .ob-legend i { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:4px; border:1px solid var(--line); }
+  @media (max-width:640px) { .hide-sp { display:none; } th, td { padding:8px 4px; font-size:13px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚙ 管理者画面 <span id="testBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#1f2937;border-radius:99px;padding:3px 10px;margin-left:6px;vertical-align:middle">テストモード：パスワードなし</span></h1>
+  <div class="act">
+    <a id="backLink" href="#">← 打刻画面へ</a>
+    <button id="logoutBtn" class="hidden">ログアウト</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- パスワード入力 -->
+  <div class="card login" id="loadingBox" style="text-align:center;color:var(--muted)"><div>管理画面を準備しています</div><div class="busy-mirror" style="font-size:13px;margin-top:6px"></div></div>
+  <div class="card login hidden" id="loginBox">
+    <h2 style="margin-top:0;font-size:18px">管理者ログイン</h2>
+    <label>管理者パスワード</label>
+    <input id="adminPass" type="password" autocomplete="current-password">
+    <button class="btn pri" id="loginBtn" style="width:100%;margin-top:16px;padding:12px">ログイン</button>
+    <p class="help">パスワードを忘れたときは、スプレッドシートのメニュー「打刻システム → 管理者パスワードを設定」から設定し直せます。</p>
+  </div>
+
+  <!-- 設定画面 -->
+  <div id="main" class="hidden">
+    <div class="tabs" id="tabs">
+      <button data-tab="emp" class="on">従業員</button>
+      <button data-tab="shift">シフト</button>
+      <button data-tab="ts">勤怠表</button>
+      <button data-tab="lv">有給休暇管理</button>
+      <button data-tab="req">申請・依頼<span class="tab-badge hidden" id="reqBadge" title="まだ承認・却下していない有給の申請と打刻修正の依頼"></span></button>
+      <button data-tab="rec">打刻記録</button>
+      <button data-tab="set">設定</button>
+    </div>
+
+    <!-- 従業員 -->
+    <section id="tab-emp" class="card">
+      <div class="bar"><h2>従業員一覧</h2><button class="btn pri" id="addEmp">＋ 従業員を追加</button></div>
+      <div class="pendbar gpend hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <table>
+        <thead><tr><th>従業員ID</th><th>氏名</th><th class="hide-sp">ICカード</th><th>LINE</th><th class="hide-sp">スマホ</th><th>状態</th><th></th></tr></thead>
+        <tbody id="empList"></tbody>
+      </table>
+    </section>
+
+    <!-- シフト -->
+    <section id="tab-shift" class="card hidden">
+      <div class="bar" style="flex-wrap:wrap;gap:10px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">シフト</h2>
+          <div class="sh-month"><button type="button" class="btn" id="shPrev" title="前の月">‹</button><b id="shYmLbl"></b><button type="button" class="btn" id="shNext" title="次の月">›</button></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="shPdf" title="従業員全員のシフト表をPDF（A4横）にします">📄 PDF（全員）</button><div class="seg" id="shSeg"><button type="button" data-v="all" class="on">従業員全体</button><button type="button" data-v="one">従業員個人</button><button type="button" data-v="cal">会社カレンダー</button></div></div>
+      </div>
+      <div class="pendbar gpend keep hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <div class="sh-fix" id="shFix" title="この月のシフトが決まったら「確定」を押します"></div>
+      <div id="shAllWrap">
+        <div class="sh-pal" id="shPal"></div>
+        <div class="sh-legend"><span><span class="lvb">有給</span>承認済みの休暇</span><span><span class="lvb wait">申請中</span>有給の申請（承認待ち）</span></div>
+        <div class="help" style="margin:4px 0 8px">入れるパターンを選んでから、表のマスを押すと入ります（押したままなぞると続けて入ります）。「消す」で空に戻します。勤怠表の各日にもシフトが表示され、遅刻・早退が目印で出ます。</div>
+        <div class="sh-scroll"><table class="sh-grid" id="shGrid"></table></div>
+      </div>
+      <div id="shCalWrap" class="hidden">
+        <div class="cal-bar">
+          <div class="sh-month"><button type="button" class="btn" id="calPrev" title="前の年">‹</button><b id="calYearLbl"></b><button type="button" class="btn" id="calNext" title="次の年">›</button></div>
+          <div class="cal-pal" id="calPal"></div>
+          <input id="calName" maxlength="30" placeholder="名前・メモ（任意）">
+          <button type="button" class="btn" id="calAuto" title="この年の日本の祝日（振替休日・国民の休日を含む）を入れます">祝日を自動入力</button>
+          <button type="button" class="btn" id="calPdf" title="この年の会社カレンダーをPDF（A4縦1枚）にします">📄 PDF</button>
+        </div>
+        <div class="help" style="margin:0 0 8px">種類を選んでから日付を押すと入ります（名前・メモも一緒に入ります）。「休み」の種類（初期値は法定休日・所定休日・会社休日・祝日）はシフト表・勤怠表で休みの日として表示し、出勤した日は勤怠表に「〜の出勤」と出ます。「行事」のような休みでない種類はメモだけです。種類は下の「種類（パターン）の設定」で変えられます。</div>
+        <div class="cal-year" id="calYear"></div>
+        <table class="cal-list" id="calList"></table>
+        <div class="cal-types" id="calRuWrap" style="margin-top:16px">
+          <b>繰り返し（毎年）</b>
+          <div class="help" style="margin:4px 0 6px">「毎週月曜日は法定休日」「第3火曜日は所定休日」のように決めると、どの年にも自動で入ります。その日だけ変えたいときは、カレンダーでほかの種類を入れるか「消す」を押してください（その日だけ外れます）。</div>
+          <table class="cal-ty"><tbody id="calRuList"></tbody></table>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+            <select id="calRuT"></select>
+            <select id="calRuN"><option value="0">毎週</option><option value="1">第1</option><option value="2">第2</option><option value="3">第3</option><option value="4">第4</option><option value="5">第5</option><option value="-1">最終</option></select>
+            <select id="calRuD"><option value="0">日曜日</option><option value="1">月曜日</option><option value="2">火曜日</option><option value="3">水曜日</option><option value="4">木曜日</option><option value="5">金曜日</option><option value="6">土曜日</option></select>
+            <input id="calRuName" maxlength="30" placeholder="名前・メモ（任意）" style="width:180px;height:32px">
+            <button type="button" class="btn" id="calRuAdd">＋ 繰り返しを追加</button>
+          </div>
+        </div>
+        <details class="cal-types" id="calTyWrap"><summary>会社カレンダーの種類（パターン）の設定</summary>
+          <div class="help" style="margin:6px 0">種類ごとに名前・色・模様と、休みの日として扱うかを決めます。「休み」にした種類は、シフト表・勤怠表で休みの日として表示します。</div>
+          <table class="cal-ty"><thead><tr><th>順番</th><th>名前</th><th>色</th><th>休み</th><th>模様</th><th></th></tr></thead><tbody id="calTyList"></tbody></table>
+          <button type="button" class="btn" id="calTyAdd" style="margin-top:8px">＋ 種類を追加</button>
+        </details>
+      </div>
+      <div id="shOneWrap" class="hidden">
+        <div class="emp-tabs" id="shEmpTabs"></div>
+        <div class="stats" id="shOneStats" style="margin-top:10px"></div>
+        <div style="overflow-x:auto"><table class="sh-one" id="shOne"></table></div>
+      </div>
+      <details id="shPatWrap" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">シフトパターンの設定</summary>
+        <div class="help" style="margin:6px 0">よく使う勤務の型を登録します。開始・終了を空にすると「休み」の型になります。終了が開始より前のときは翌日までの勤務として扱います。</div>
+        <div style="overflow-x:auto"><table class="sh-pat"><thead><tr><th>順番</th><th>名前</th><th>開始</th><th>終了</th><th>休憩（分）</th><th>色</th><th>模様</th><th></th></tr></thead><tbody id="shPatList"></tbody></table></div>
+        <button type="button" class="btn" id="shPatAdd" style="margin-top:8px">＋ パターンを追加</button>
+      </details>
+    </section>
+
+    <!-- 勤怠表 -->
+    <section id="tab-ts" class="card hidden">
+      <div class="bar"><h2>個人別の月間勤怠表</h2></div>
+      <div class="pendbar gpend hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <label>対象月</label>
+      <div class="ts-mrow">
+      <div class="mpick" id="tsMonthPick">
+        <button type="button" class="mp-nav" data-step="-1" title="前の月">‹</button>
+        <button type="button" class="mp-cur" id="tsMonthBtn" title="カレンダーから選ぶ"></button>
+        <button type="button" class="mp-nav" data-step="1" title="次の月">›</button>
+        <input type="hidden" id="tsMonth">
+        <div class="mp-pop hidden" id="tsMonthPop">
+          <div class="mp-head"><button type="button" data-y="-1" title="前の年">‹</button><b id="tsMpYear"></b><button type="button" data-y="1" title="次の年">›</button></div>
+          <div class="mp-grid" id="tsMpGrid"></div>
+          <div class="mp-foot"><button type="button" id="tsMpNow">今月</button></div>
+        </div>
+      </div>
+        <div class="ts-all">
+          <span class="ts-all-lbl">従業員全員の出勤簿</span>
+          <button type="button" class="btn" id="tsAllXlsx" title="従業員全員の出勤簿を1つのExcelファイル（1人1シート）でダウンロード">⬇ 全員分（Excel）</button>
+          <button type="button" class="btn" id="tsAllPdf" title="従業員全員の出勤簿を1つのPDFファイル（1人1ページ）でダウンロード">⬇ 全員分（PDF）</button>
+        </div>
+      </div>
+      <label>従業員</label>
+      <div class="emp-tabs" id="tsEmpTabs"></div>
+      <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn pri" id="tsShow">表示</button>
+        <button class="btn" id="tsXlsx" title="Excelファイル（.xlsx）をダウンロード">⬇ 勤怠表（Excel）</button>
+        <button class="btn" id="tsPdf" title="PDFファイルをダウンロード">⬇ 勤怠表（PDF）</button>
+      </div>
+      <div id="tsInfo" class="help"></div>
+      <div class="stats" id="tsStats"></div>
+      <div class="help" style="margin:0 0 6px">✏️ 出勤・退勤・休憩のセルを押すと、その場で修正できます（Enter かほかの場所を押すと確定、Esc でやめる）。休暇はプルダウンで選べます。修正理由の入力や勤務の取り消しは「詳細」から。<br>修正はすぐには保存せず画面に控えておき、<b>ほかのページ・従業員・月に切り替えたときにまとめて保存</b>します。</div>
+      <div id="tsPendBar" class="pendbar hidden"><span>未保存の変更 <b id="tsPendN">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。合計・残業などは保存後に計算し直します。</span>
+        <button type="button" class="btn pri" id="tsPendSave">今すぐ保存</button><button type="button" class="btn" id="tsPendUndo">変更を取り消す</button></div>
+      <div style="overflow-x:auto">
+        <table class="ts">
+          <thead><tr><th>日付</th><th>曜</th><th>シフト</th><th>出勤</th><th>退勤</th><th>休憩</th><th>実働</th><th>法定内残業</th><th>時間外</th><th>うち60h超</th><th>深夜</th><th>法定休日</th><th class="note">休暇</th><th class="act">詳細</th></tr></thead>
+          <tbody id="tsList"><tr><td colspan="14" class="empty">従業員のタブを押すと、勤怠表を表示します</td></tr></tbody>
+        </table>
+      </div>
+      <details class="help" style="margin-top:12px">
+        <summary>計算のルール（労働基準法）</summary>
+        <ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">
+          <li>時間外（法定外残業）：1日8時間を超えた時間と、1週40時間を超えた時間（第32条・第37条、割増25%以上）</li>
+          <li>うち60h超：その月の時間外が60時間を超えた部分（割増50%以上）</li>
+          <li>深夜：22時〜翌5時の労働（割増25%以上、時間外・休日と重なれば加算）</li>
+          <li>法定休日：設定した法定休日の労働（割増35%以上、時間外には含めない）</li>
+          <li>法定内残業：所定労働時間を超え、8時間以内の時間（所定が8時間なら0）</li>
+          <li>休憩：6時間超は45分以上、8時間超は60分以上が必要（第34条）。足りない日は備考に表示</li>
+          <li>日をまたぐ勤務は、出勤した日の労働として集計。休憩は打刻した時間をそのまま差し引き</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- 有給休暇 -->
+    <section id="tab-lv" class="card hidden">
+      <div class="bar"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2>有給休暇管理</h2></div>
+        <div class="seg" id="lvSeg"><button type="button" data-v="all" class="on">従業員全体</button><button type="button" data-v="one">従業員個人</button></div>
+      </div>
+      <div class="pendbar gpend hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。残日数・取得日数などは保存後に計算し直します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <div id="lvAll">
+        <div class="ts-all" style="margin:0 0 10px">
+          <span class="ts-all-lbl">年次有給休暇管理簿</span>
+          <button type="button" class="btn" id="lvBookAllX" title="ひな形「有給休暇管理簿-全体」で、全員の一覧をExcelファイルでダウンロード">全体管理簿（Excel）</button>
+          <button type="button" class="btn" id="lvBookAllP" title="ひな形「有給休暇管理簿-全体」で、全員の一覧をPDFファイル（A4横）でダウンロード">全体管理簿（PDF）</button>
+          <button type="button" class="btn" id="lvBookEachX" title="ひな形「有給休暇管理簿-個人」で、全員分を1つのExcelファイル（1人1シート）でダウンロード">個人管理簿（Excel）</button>
+          <button type="button" class="btn" id="lvBookEachP" title="ひな形「有給休暇管理簿-個人」で、全員分を1つのPDFファイル（1人1ページ・A4縦）でダウンロード">個人管理簿（PDF）</button>
+        </div>
+        <div class="stats" id="lvAllStats"></div>
+        <div style="overflow-x:auto">
+          <table class="lv">
+            <thead><tr><th>従業員ID</th><th>氏名</th><th>入社日</th><th>勤続</th><th class="num">残日数</th><th>今期の付与</th><th class="num">今期の取得</th><th>年5日の取得義務</th><th>次回の付与</th><th>有給以外の休暇（今年度）</th><th>注意</th></tr></thead>
+            <tbody id="lvAllList"><tr><td colspan="11" class="empty busy-mirror">読み込み中…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="help">行を押すと、その従業員の詳細（付与・取得の明細）を表示します。</div>
+        <div class="ob-legend">年5日の取得義務（今の期間の取得日数）：<span><i style="background:#fee2e2"></i>2日未満</span><span><i style="background:#fef9c3"></i>2日以上5日未満</span><span><i style="background:#dbeafe"></i>5日以上</span><span>（対象外の人は色なし）</span></div>
+      </div>
+      <div id="lvOne" class="hidden">
+        <div class="emp-tabs" id="lvEmpTabs"></div>
+        <div id="lvInfo" class="help" style="margin-top:10px;font-size:13px"></div>
+        <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn pri" id="lvAddUse">＋ 休暇を登録</button>
+          <button class="btn" id="lvAddGrant">＋ 有給の付与を追加</button>
+          <button class="btn" id="lvEditEmp">入社日・所定日数を設定</button>
+          <button class="btn" id="lvEditProfile">休日・家族の設定</button>
+          <button class="btn" id="lvBookOneX" title="ひな形「有給休暇管理簿-個人」でExcelファイルをダウンロード">⬇ 管理簿（Excel）</button>
+          <button class="btn" id="lvBookOneP" title="ひな形「有給休暇管理簿-個人」でPDFファイルをダウンロード">⬇ 管理簿（PDF）</button>
+        </div>
+        <div class="stats" id="lvStats"></div>
+        <h3 class="sub">付与と残日数（年次有給休暇管理簿）</h3>
+        <div style="overflow-x:auto">
+          <table class="lv">
+            <thead><tr><th>基準日（付与日）</th><th>区分</th><th class="num">付与</th><th>有効期限</th><th class="num">取得</th><th class="num">時効消滅</th><th class="num">残</th><th>年5日の取得義務</th><th>時季（取得日）・備考</th><th></th></tr></thead>
+            <tbody id="lvGrantList"></tbody>
+          </table>
+        </div>
+        <h3 class="sub">有給の取得の履歴</h3>
+        <div style="overflow-x:auto">
+          <table class="lv">
+            <thead><tr><th>取得日</th><th>曜</th><th>区分</th><th class="num">日数</th><th>使った付与（基準日）</th><th>備考</th><th></th></tr></thead>
+            <tbody id="lvUseList"></tbody>
+          </table>
+        </div>
+        <h3 class="sub">有給以外の休暇・休業・欠勤</h3>
+        <div class="stats" id="lvOtherStats"></div>
+        <div style="overflow-x:auto">
+          <table class="lv">
+            <thead><tr><th>期間・取得日</th><th>種類</th><th>単位</th><th class="num">日数</th><th>賃金</th><th>基準・内訳</th><th>備考</th><th></th></tr></thead>
+            <tbody id="lvOtherList"></tbody>
+          </table>
+        </div>
+      </div>
+      <details class="help" style="margin-top:14px">
+        <summary>有給休暇のルール（労働基準法第39条）</summary>
+        <ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">
+          <li>入社日から6か月継続勤務し、全労働日の8割以上出勤した従業員に付与します。以後は1年ごとに付与します（この画面では入社日から自動で付与します。8割未満の場合は付与日数を0にしてください）</li>
+          <li>通常の従業員（週5日以上、または週30時間以上）：6か月 10日、1年6か月 11日、2年6か月 12日、3年6か月 14日、4年6か月 16日、5年6か月 18日、6年6か月以上 20日</li>
+          <li>週30時間未満で週4日以下の従業員は比例付与：週4日 7〜15日、週3日 5〜11日、週2日 3〜7日、週1日 1〜3日</li>
+          <li>有効期限は付与日から2年（時効）。使わなかった分は翌年度に限り繰り越し、古い付与分から先に使います</li>
+          <li>10日以上付与した従業員には、付与日から1年以内に5日取得させる義務があります。半日休は0.5日として数えますが、時間単位の取得は5日に含めません</li>
+          <li>時間単位の取得は1年に5日分まで（労使協定が必要）。1日の時間数は所定労働時間（1時間未満は切り上げ）です</li>
+          <li>年次有給休暇管理簿（基準日・日数・時季）は3年間保存します。データは共通データの「有給付与」「有給取得」シートに保存しています</li>
+        </ul>
+      </details>
+      <details class="help" style="margin-top:8px">
+        <summary>休日・休暇のルール</summary>
+        <ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">
+          <li>法定休日：毎週1日以上（変形休日制なら4週間で4日以上）。所定休日は就業規則や従業員ごとに決めた休日です。勤怠表では、勤務のない日が足りない週（4週）を「休日不足」と表示します</li>
+          <li>特別休暇（法定外休暇）：夏季・年末年始・慶弔など。法律の義務はなく、賃金の有無は会社が決めます（「設定」タブ）</li>
+          <li>生理休暇：日数の上限なし。1日・半日・時間単位。有給か無給かは会社が決めます</li>
+          <li>子の看護休暇：対象の子1人は年5日、2人以上は年10日。介護休暇：要介護の家族1人は年5日、2人以上は年10日（1日・半日・時間単位）</li>
+          <li>産前休業：出産予定日の6週間前（多胎は14週間前）から。産後休業：出産翌日から8週間（6週間は就業不可）</li>
+          <li>出生時育児休業：出生後8週間以内に最大4週間（2回まで分割）。育児休業：子が1歳になるまで</li>
+          <li>介護休業：対象家族1人につき通算93日・3回まで分割</li>
+          <li>無給休暇・欠勤：給与は支払われません。データは共通データの「休暇取得」シートに保存しています</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- 申請・依頼（有給の申請・打刻修正の依頼） -->
+    <section id="tab-req" class="card hidden">
+      <div class="bar"><h2>申請・依頼</h2><button type="button" class="btn" id="reqReload" title="最新の申請・依頼を読み込み直す">↻ 最新にする</button></div>
+      <div class="pendbar gpend hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <div class="help" style="margin:0 0 10px">スマホ打刻から出された有給の申請と打刻修正の依頼です。承認すると、有給は「有給休暇管理」に、打刻修正は勤怠表に反映します。承認・却下はほかのページに切り替えたときにまとめて保存します。</div>
+      <h3 style="margin:6px 0 10px;font-size:15px;color:#0f172a;border-left:4px solid #f59e0b;padding-left:8px">申請中（承認・却下を待っているもの）</h3>
+      <div id="lvReqBox">
+        <div class="ts-all" style="margin:0 0 6px"><span class="ts-all-lbl" style="font-weight:700;color:#0f172a">有給の申請（スマホ打刻から）</span><span id="lvReqSum"></span></div>
+        <div style="overflow-x:auto">
+          <table class="lv">
+            <thead><tr><th>申請日時</th><th>従業員</th><th>取得日</th><th>区分</th><th>理由</th><th>状態</th><th>承認／却下</th></tr></thead>
+            <tbody id="lvReqList"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="fxReqBox">
+        <div class="ts-all" style="margin:0 0 6px"><span class="ts-all-lbl" style="font-weight:700;color:#0f172a">打刻修正の依頼（スマホ打刻から）</span><span id="fxReqSum"></span></div>
+        <div style="overflow-x:auto">
+          <table class="lv">
+            <thead><tr><th>依頼日時</th><th>従業員</th><th>対象日</th><th>依頼時の記録</th><th>修正後</th><th>理由</th><th>状態</th><th>承認／却下</th></tr></thead>
+            <tbody id="fxReqList"></tbody>
+          </table>
+        </div>
+      </div>
+      <h3 style="margin:22px 0 10px;font-size:15px;color:#0f172a;border-left:4px solid #94a3b8;padding-left:8px">過去の申請・依頼（処理済み・過去1年分）</h3>
+      <div id="reqHistBox">
+          <div id="lvReqDoneWrap"><div style="margin:0 0 6px;font-size:13px;font-weight:700;color:#475569">有給の申請（処理済み・過去1年分・<span id="lvReqDoneN">0</span>件）</div>
+          <div style="overflow:auto;max-height:420px"><table class="lv"><thead><tr><th>申請日時</th><th>従業員</th><th>取得日</th><th>区分</th><th>理由</th><th>状態</th><th>処理日時</th></tr></thead><tbody id="lvReqDone"></tbody></table></div>
+        </div>
+        <div id="fxReqDoneWrap"><div style="margin:16px 0 6px;font-size:13px;font-weight:700;color:#475569">打刻修正の依頼（処理済み・過去1年分・<span id="fxReqDoneN">0</span>件）</div>
+          <div style="overflow:auto;max-height:420px"><table class="lv"><thead><tr><th>依頼日時</th><th>従業員</th><th>対象日</th><th>修正後</th><th>理由</th><th>状態</th><th>処理日時</th></tr></thead><tbody id="fxReqDone"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 打刻記録 -->
+    <section id="tab-rec" class="card hidden">
+      <div class="bar"><h2>打刻記録</h2></div>
+      <div class="row2">
+        <div><label>日付</label><input type="date" id="recDate"></div>
+        <div><label>従業員</label><select id="recEmp"><option value="">全員</option></select></div>
+      </div>
+      <div style="margin:12px 0"><button class="btn" id="recAll">今月と先月（新しい順）</button></div>
+      <table>
+        <thead><tr><th>日時</th><th>氏名</th><th>種別</th><th class="hide-sp">手段</th><th>判定</th><th class="hide-sp">場所</th></tr></thead>
+        <tbody id="recList"></tbody>
+      </table>
+      <p class="help">打刻の修正や削除は、スプレッドシートの「打刻記録」シートで直接行ってください（「備考」列に理由を書くことをおすすめします）。</p>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-set" class="hidden">
+      <div class="pendbar gpend hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <!-- 打刻拠点設定 -->
+      <div class="card" id="setLoc">
+        <div class="bar"><h2 style="margin-top:0;font-size:17px">打刻拠点設定</h2><button class="btn pri" id="addLoc">＋ 拠点を追加</button></div>
+        <p class="help" style="margin-top:0">スマホ打刻・LINE打刻は、ここに登録した拠点の「許可半径」の内側でだけ受け付けます。範囲外のときの扱いは、下の「打刻のルール」で設定します。</p>
+        <table>
+          <thead><tr><th>拠点名</th><th class="hide-sp">緯度・経度</th><th>許可半径</th><th>状態</th><th></th></tr></thead>
+          <tbody id="locList"></tbody>
+        </table>
+      </div>
+      <div class="card" id="setRules">
+        <h2 style="margin-top:0;font-size:17px">打刻のルール</h2>
+        <div class="row3">
+          <div><label>拠点の範囲外・GPS精度不足のとき</label>
+            <select id="setOut">
+              <option value="拒否">打刻を拒否する</option>
+              <option value="記録">打刻を受け付け、判定欄に記録する</option>
+            </select></div>
+          <div><label>GPS精度の上限（m）</label><input type="number" id="setAcc" min="10" max="5000"><div class="help">誤差がこれより大きいと「精度不足」になります</div></div>
+          <div><label>二重打刻の防止（分）</label><input type="number" id="setDup" min="0" max="120"><div class="help">同じ種別の打刻を、この分数のあいだ受け付けません</div></div>
+        </div>
+        <h3 style="font-size:15px;margin:20px 0 0">休憩時間</h3>
+        <div class="help">設定した休憩時間は、勤怠表で自動的に差し引きます（その休憩の時間帯に勤務していた分だけ）。休憩を打刻した場合、重なる時間は二重に引きません。5分単位・最大2時間、「なし」にすると使いません。</div>
+        <div id="breakRows"></div>
+
+        <h3 style="font-size:15px;margin:20px 0 0">勤怠表の計算</h3>
+        <div class="row2">
+          <div><label>所定労働時間（1日・時間）</label><input type="number" id="setShotei" min="1" max="8" step="0.25"><div class="help">就業規則の1日の労働時間。8時間より短いと「法定内残業」が出ます</div></div>
+          <div><label>法定休日</label><select id="setHoliday"></select><div class="help">この曜日の労働は「法定休日労働」として集計します</div></div>
+        </div>
+        <div class="row2">
+          <div><label>週の起算日</label><select id="setWeekStart"></select><div class="help">週40時間を数え始める曜日（就業規則に定めがなければ日曜日）</div></div>
+        </div>
+
+        <h3 style="font-size:15px;margin:20px 0 0">休日・休暇のルール</h3>
+        <div class="row2">
+          <div><label>休日の与え方</label><select id="setRestRule"><option value="週1日">毎週1日以上（原則）</option><option value="4週4日">4週間で4日以上（変形休日制）</option></select><div class="help">勤務のない日が足りない週（4週）を、勤怠表に「休日不足」と表示します</div></div>
+          <div id="setRestBaseBox"><label>4週4日の起算日</label><input type="date" id="setRestBase"><div class="help">就業規則で定めた4週間の始まりの日</div></div>
+        </div>
+        <div class="row2">
+          <div><label>休暇の年度の始まり</label><select id="setFiscal"></select><div class="help">子の看護休暇・介護休暇の「1年」を数え始める月（定めがなければ4月）</div></div>
+        </div>
+        <label>休暇の賃金（法律で決まっていないもの）</label>
+        <div id="payRows" class="row2"></div>
+        <div style="text-align:right;margin-top:16px"><span class="help" style="margin-right:10px">変更は画面に控え、ほかのページに切り替えたときに保存します</span><button class="btn pri" id="saveSet">今すぐ保存</button></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:17px">打刻画面のURL</h2>
+        <label>スマホ打刻（従業員に配るURL）</label>
+        <div class="copy"><input id="urlMobile" readonly><button class="btn" data-copy="urlMobile">コピー</button></div>
+        <label>ICカード打刻（キオスク端末で開くURL）</label>
+        <div class="copy"><input id="urlKiosk" readonly><button class="btn" data-copy="urlKiosk">コピー</button></div>
+        <div class="help">キオスク用のURLにはアクセスキーが含まれています。従業員には配らないでください。</div>
+        <label>LINE打刻</label>
+        <div id="lineState"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:17px">管理者パスワードの変更</h2>
+        <label>現在のパスワード</label><input type="password" id="pwCur" autocomplete="current-password">
+        <div class="row2">
+          <div><label>新しいパスワード（8文字以上）</label><input type="password" id="pwNew" autocomplete="new-password"></div>
+          <div><label>新しいパスワード（確認）</label><input type="password" id="pwNew2" autocomplete="new-password"></div>
+        </div>
+        <div style="text-align:right;margin-top:16px"><button class="btn pri" id="savePw">変更する</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 従業員の編集 -->
+<div class="modal hidden" id="empModal">
+  <div class="box">
+    <h3 id="empTitle">従業員を追加</h3>
+    <label>従業員ID（半角英数字）</label><input id="fEmpId" autocapitalize="characters">
+    <label>氏名</label><input id="fEmpName">
+    <label>ICカードID（ICカードを使わない場合は空欄）</label><input id="fEmpCard">
+    <div class="help">登録していないカードをキオスク端末でタッチすると、カードIDが表示されます。</div>
+    <label id="fPinLabel">PIN（4〜8桁の数字）</label><input id="fEmpPin" type="password" inputmode="numeric" autocomplete="new-password">
+    <div class="help" id="fPinHelp"></div>
+    <div class="row2">
+      <div><label>入社日</label><input type="date" id="fEmpHire"></div>
+      <div><label>週の所定労働日数</label><select id="fEmpWdays">
+        <option value="5">通常（週5日以上、または週30時間以上）</option>
+        <option value="4">週4日（週30時間未満）</option><option value="3">週3日（週30時間未満）</option>
+        <option value="2">週2日（週30時間未満）</option><option value="1">週1日（週30時間未満）</option>
+      </select></div>
+    </div>
+    <div class="help">有給休暇の付与日と日数を、入社日と所定労働日数から自動で決めます。</div>
+    <h4 style="margin:18px 0 0;font-size:14px">休日・家族の設定</h4>
+    <label>所定休日（この従業員が休みの曜日）</label>
+    <div class="dow-checks" id="fEmpOff"></div>
+    <div class="help">勤怠表で「所定休日」と表示し、休暇をまとめて登録するときに除きます。法定休日（会社で1つ）は「設定」タブで決めます。</div>
+    <div class="row2">
+      <div><label>看護の対象となる子の人数</label><input type="number" id="fEmpKids" min="0" max="20"><div class="help">小学校入学前の子。子の看護休暇は1人なら年5日、2人以上は年10日</div></div>
+      <div><label>要介護の家族の人数</label><input type="number" id="fEmpFamily" min="0" max="20"><div class="help">介護休暇は1人なら年5日、2人以上は年10日</div></div>
+    </div>
+    <label style="display:flex;align-items:center;margin-top:16px;color:var(--fg)"><input type="checkbox" id="fEmpActive" checked>有効（打刻できる）</label>
+    <div class="sub hidden" id="empSub">
+      <button class="btn danger" id="unlinkLine">LINE連携を解除</button>
+      <button class="btn danger" id="resetMobile">スマホのログインを解除</button>
+    </div>
+    <div class="foot">
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn pri" id="saveEmp">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 勤怠表の修正 -->
+<div class="modal hidden" id="dayModal">
+  <div class="box">
+    <h3 id="dayTitle">勤怠を修正</h3>
+    <div class="help" id="dayNow"></div>
+    <div class="row2">
+      <div><label>出勤</label><input type="time" id="fDayStart"></div>
+      <div><label>退勤</label><input type="time" id="fDayEnd"></div>
+    </div>
+    <label style="display:flex;align-items:center;margin-top:10px;color:var(--fg)"><input type="checkbox" id="fDayNext">退勤は翌日（日をまたぐ勤務）</label>
+    <label>休憩時間</label><select id="fDayBrk"></select>
+    <div class="help">「自動」にすると、設定した休憩時間と打刻した休憩から計算します。</div>
+    <div id="dayKindBox" class="hidden" style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc">
+      <label style="margin-top:0">勤務がない日の扱い</label>
+      <select id="fDayKind">
+        <option value="">所定休日（このまま）</option>
+        <option value="年次有給休暇">年次有給休暇（全日）</option>
+        <option value="欠勤">欠勤（全日）</option>
+        <option value="特別休暇">特別休暇（全日）</option>
+        <option value="無給休暇">無給休暇（全日）</option>
+        <option value="生理休暇">生理休暇（全日）</option>
+        <option value="子の看護休暇">子の看護休暇（全日）</option>
+        <option value="介護休暇">介護休暇（全日）</option>
+      </select>
+      <div class="help">出勤・退勤を入れずに保存すると、この日をえらんだ休暇として登録します。半日・時間単位や期間の休業は「有給休暇管理」タブから登録してください。</div>
+    </div>
+    <div id="dayLeaveBox" class="hidden" style="margin-top:10px"><label style="margin-top:0">この日に登録している休暇</label><div id="dayLeaves"></div></div>
+    <label>修正理由（任意）</label><input id="fDayReason" maxlength="100" placeholder="例：退勤の打刻忘れ">
+    <div class="help">元の打刻は消さずに、勤怠データのスプレッドシートに「修正前」として残ります。</div>
+    <div class="foot">
+      <button class="btn danger" id="clearDay" style="margin-right:auto">この日の勤務を取り消す</button>
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn pri" id="saveDay">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 有給休暇の取得 -->
+<div class="modal hidden" id="lvUseModal">
+  <div class="box">
+    <h3 id="lvUseTitle">休暇を登録</h3>
+    <div class="help" id="lvUseNow"></div>
+    <label>休暇の種類</label><select id="fLvType"></select>
+    <div class="help" id="lvTypeHelp"></div>
+    <div id="lvUnitBox"><label>区分</label>
+    <select id="fLvKind"><option value="全日">全日（1日）</option><option value="午前半休">午前半休（0.5日）</option><option value="午後半休">午後半休（0.5日）</option><option value="時間単位">時間単位</option></select></div>
+    <div id="lvBaseBox" class="hidden"><label id="lvBaseLabel">基準</label><input id="fLvBase" list="lvSpecialList"><datalist id="lvSpecialList"><option value="夏季休暇"><option value="年末年始休暇"><option value="慶弔休暇"><option value="リフレッシュ休暇"></datalist>
+      <label id="lvMultiBox" class="hidden" style="display:flex;align-items:center;margin-top:8px;color:var(--fg)"><input type="checkbox" id="fLvMulti">多胎妊娠（14週間前から取れます）</label></div>
+    <div class="row2">
+      <div><label id="lvDateLabel">取得日</label><input type="date" id="fLvDate"></div>
+      <div id="lvEndBox"><label id="lvEndLabel">終了日（連続して休む場合）</label><input type="date" id="fLvEnd"></div>
+    </div>
+    <label id="lvSkipBox" style="display:flex;align-items:center;margin-top:10px;color:var(--fg)"><input type="checkbox" id="fLvSkip" checked>連続の場合、土日・法定休日・所定休日は登録しない</label>
+    <div id="lvHoursBox" class="hidden"><label>時間数</label><select id="fLvHours"></select><div class="help" id="lvHoursHelp">時間単位の取得は1年に5日分まで。年5日の取得義務には含まれません。</div></div>
+    <label>備考（任意）</label><input id="fLvNote" maxlength="100" placeholder="例：私用のため">
+    <div class="foot">
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn pri" id="saveLvUse">登録</button>
+    </div>
+  </div>
+</div>
+
+<!-- 従業員ごとの休日・家族の設定 -->
+<div class="modal hidden" id="lvProfileModal">
+  <div class="box">
+    <h3 id="lvProfileTitle">休日・家族の設定</h3>
+    <label>所定休日（この従業員が休みの曜日）</label>
+    <div class="dow-checks" id="fPfOff"></div>
+    <div class="help">勤怠表で「所定休日」と表示し、休暇をまとめて登録するときに除きます。法定休日（会社で1つ）は「設定」タブで決めます。</div>
+    <div class="row2">
+      <div><label>看護の対象となる子の人数</label><input type="number" id="fPfKids" min="0" max="20"><div class="help">小学校入学前の子。子の看護休暇は1人なら年5日、2人以上は年10日</div></div>
+      <div><label>要介護の家族の人数</label><input type="number" id="fPfFamily" min="0" max="20"><div class="help">介護休暇は1人なら年5日、2人以上は年10日</div></div>
+    </div>
+    <div class="foot">
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn pri" id="saveProfile">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 有給休暇の付与 -->
+<div class="modal hidden" id="lvGrantModal">
+  <div class="box">
+    <h3 id="lvGrantTitle">付与を追加</h3>
+    <div class="help" id="lvGrantHelp"></div>
+    <div class="row2">
+      <div><label>付与日（基準日）</label><input type="date" id="fGrDate"></div>
+      <div><label>付与日数</label><input type="number" id="fGrDays" min="0" max="40" step="0.5"></div>
+    </div>
+    <label>このシステムを使う前に取得済みの日数</label><input type="number" id="fGrPre" min="0" max="40" step="0.5">
+    <div class="help">この付与分から、導入前にすでに使った日数です。残日数から差し引き、年5日の取得にも数えます。</div>
+    <label>備考（任意）</label><input id="fGrNote" maxlength="100" placeholder="例：出勤率8割未満のため付与なし">
+    <div class="foot">
+      <button class="btn danger hidden" id="delGrant" style="margin-right:auto">この付与を取り消す</button>
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn pri" id="saveGrant">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 拠点の編集 -->
+<div class="modal hidden" id="locModal">
+  <div class="box">
+    <h3 id="locTitle">拠点を追加</h3>
+    <label>拠点名</label><input id="fLocName">
+    <div class="row2">
+      <div><label>緯度</label><input id="fLocLat" inputmode="decimal"></div>
+      <div><label>経度</label><input id="fLocLng" inputmode="decimal"></div>
+    </div>
+    <div class="help">Googleマップで場所を右クリックすると、緯度・経度が表示されます。クリックするとコピーできるので、「35.681, 139.767」の形のまま緯度の欄に貼り付けてください。</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn" id="useHere">📍 この端末の現在地を入れる</button>
+      <button class="btn" id="openMap">🗺 地図で確認</button>
+    </div>
+    <label>許可半径（m）</label><input id="fLocRadius" type="number" min="10" max="5000" value="150">
+    <div class="help">屋内ではGPSの誤差が大きくなるので、100〜200mから始めるのがおすすめです。</div>
+    <label style="display:flex;align-items:center;margin-top:16px;color:var(--fg)"><input type="checkbox" id="fLocActive" checked>有効</label>
+    <div class="foot">
+      <button class="btn danger hidden" id="delLoc" style="margin-right:auto">削除</button>
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn pri" id="saveLoc">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<!-- 処理中パネル -->
+<div id="busy" class="hidden" role="status" aria-live="polite">
+  <div class="bh"><div class="spin"></div><div class="bt" id="busyTitle"></div><div class="bs" id="busySec"></div></div>
+  <div class="bar2"><i></i></div>
+  <div class="bc" id="busyCur"></div>
+  <ul id="busyLog"></ul>
+  <div class="bn hidden" id="busyNote"></div>
+</div>
+
+<script>
+  const APP_URL = "./";
+  const FROM = "mobile";
+  const SKEY = 'timecard_admin_token';
+  const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=';
+  const $ = id => document.getElementById(id);
+  let token = null, data = null, editEmp = null, editLoc = null;
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  function store(v) { try { v ? sessionStorage.setItem(SKEY, v) : sessionStorage.removeItem(SKEY); } catch (e) {} }
+  function load() { try { return sessionStorage.getItem(SKEY); } catch (e) { return null; } }
+  function toast(msg, err) {
+    const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 6000 : 2500);
+  }
+  // サーバーを呼ぶ：GAS の画面では google.script.run、GASの外に置いた管理者画面（web/admin.html）では fetch。
+  // fetch は Google のログイン情報を送らないので、Google アカウントに複数ログインしていても動く
+  function gasRun(fn, args) {
+    if (window.GAS_API_URL) {
+      return fetch(window.GAS_API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', fn: fn, args: args }) })
+        .catch(() => { throw new Error('サーバーにつながりません。ネットワークを確認して、もう一度お試しください'); })
+        .then(r => r.json())
+        .then(j => { if (j.ok) return j.result; throw new Error(j.error || 'エラーが発生しました'); });
+    }
+    return new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](...args));
+  }
+  // サーバー処理の呼び出し。待っているあいだは「処理中パネル」で進み具合を表示する
+  function call(fn, ...args) {
+    const job = busyStart(fn, args);
+    if (!READ_FNS[fn]) clearViewCache(); // データを書き換える処理：前回の結果は使わない
+    return gasRun(fn, args)
+      .catch(e => {
+        const msg = (e && e.message) || String(e);
+        if (/セッションが切れました/.test(msg)) { token = null; store(null); showLogin(); }
+        throw new Error(msg);
+      })
+      .finally(() => busyEnd(job));
+  }
+
+  /* ---------- 前回の結果の控え（変わっていなければ集計し直さない） ----------
+   * タブや従業員を切り替えたとき、前回の結果をすぐ表示し、サーバーには「変更があったか」だけを確認する。
+   * 変更があったときだけ、集計し直した結果で表示を差し替える。 */
+  const READ_FNS = { adminAuthInfo: 1, adminLogin: 1, adminBoot: 1, adminLoginData: 1, adminGetData: 1, adminGetTimesheet: 1, adminGetLeave: 1, adminGetRecords: 1,
+    adminProgress: 1, adminGetShifts: 1, adminGetCalendar: 1, adminExportTimesheet: 1, adminDownloadTimesheet: 1, adminDownloadAllTimesheets: 1, adminDownloadLeaveBook: 1, adminShiftPdf: 1, adminCalendarPdf: 1, adminExportLeave: 1, adminLogout: 1 };
+  const viewCache = {};
+  const viewSeq = {};
+  function clearViewCache() { Object.keys(viewCache).forEach(k => delete viewCache[k]); }
+  // view：表示先の名前、key：内容の名前、fn/args：読み込む処理、show：表示する関数
+  async function loadView(view, key, fn, args, show) {
+    const seq = viewSeq[view] = (viewSeq[view] || 0) + 1;
+    const c = viewCache[key];
+    if (c) show(c.data); // 前回の結果をすぐ表示
+    const r = await call(fn, ...args, c ? c.stamp : '');
+    if (seq !== viewSeq[view]) return; // そのあいだに別の従業員・月に切り替えた
+    if (r && r.unchanged) return;       // 変更なし：前回の結果のまま
+    if (r && r.stamp) viewCache[key] = { stamp: r.stamp, data: r };
+    show(r);
+  }
+
+  /* ---------- 処理中パネル ---------- */
+  // 表示しない呼び出し（問い合わせ自身・ログアウトなど）
+  const BUSY_SKIP = { adminProgress: 1, adminLogout: 1, adminAuthInfo: 1 };
+  const BUSY_LABEL = {
+    adminLogin: 'ログインしています', adminLoginData: 'ログインしています', adminBoot: '管理画面のデータを読み込んでいます', adminGetData: '管理画面のデータを読み込んでいます',
+    adminGetLeave: '休暇データを読み込んでいます（全従業員）',
+    adminExportTimesheet: '勤怠表をスプレッドシートに出力しています', adminExportLeave: '有給管理簿をスプレッドシートに出力しています',
+    adminSaveEmployee: '従業員を保存しています', adminSaveLocation: '打刻拠点を保存しています', adminDeleteLocation: '打刻拠点を削除しています',
+    adminSaveSettings: '設定を保存しています', adminSetShiftFixed: 'シフトの確定を保存しています', adminSaveDay: '勤務の修正を保存しています',
+    adminAddLeave: '有給休暇を登録しています', adminAddOtherLeave: '休暇を登録しています',
+    adminCancelLeave: '休暇を取り消しています', adminCancelOtherLeave: '休暇を取り消しています',
+    adminSaveGrant: '有給の付与を保存しています', adminSaveLeaveProfile: '休日・家族の設定を保存しています',
+    adminUnlinkLine: 'LINE連携を解除しています', adminResetMobile: 'スマホのログインを解除しています',
+    adminChangePassword: 'パスワードを変更しています',
+  };
+  const empName = id => { const e = data && data.employees.find(x => x.id === String(id)); return e ? e.name + 'さん' : '従業員ID ' + id; };
+  const ymText = ym => ym ? Number(ym.slice(0, 4)) + '年' + Number(ym.slice(5, 7)) + '月' : '';
+  function busyLabel(fn, a) {
+    if (fn === 'adminGetTimesheet') return (a[3] ? '勤怠表に変更がないか確認しています' : '勤怠表を集計しています') + '（' + empName(a[2]) + '・' + ymText(a[1]) + '）';
+    if (fn === 'adminGetRecords') { const q = a[1] || {}; return (a[2] ? '打刻記録に変更がないか確認しています' : '打刻記録を読み込んでいます') + '（' + (q.date ? q.date.replace(/-/g, '/') : '今月と先月') + (q.empId ? '・' + empName(q.empId) : '・全員') + '）'; }
+    if (fn === 'adminGetLeave' && a[1]) return '休暇データに変更がないか確認しています（全従業員）';
+    if (fn === 'adminSaveQueue') return '変更をまとめて保存しています（' + (a[1] || []).length + '件）';
+    if (fn === 'adminDownloadLeaveBook') return '年次有給休暇管理簿（' + (a[1] === 'all' ? '全体' : a[1] === 'each' ? '全員分の個人' : '個人') + '・' + (a[3] === 'pdf' ? 'PDF' : 'Excel') + '）を作成しています';
+    if (fn === 'adminDownloadAllTimesheets') return '従業員全員の出勤簿（' + (a[2] === 'pdf' ? 'PDF' : 'Excel') + '）を作成しています（' + ymText(a[1]) + '）';
+    if (fn === 'adminCalendarPdf') return '会社カレンダー（PDF）を作成しています（' + a[1] + '年）';
+    if (fn === 'adminShiftPdf') return '従業員全員のシフト表（PDF）を作成しています（' + ymText(a[1]) + '）';
+    if (fn === 'adminDownloadTimesheet') return '勤怠表（' + (a[3] === 'pdf' ? 'PDF' : 'Excel') + '）を作成しています（' + empName(a[2]) + '・' + ymText(a[1]) + '）';
+    if (fn === 'adminSaveBatch') return '勤怠表の変更をまとめて保存しています（' + empName(a[2]) + '・' + (a[3] || []).length + '件）';
+    return BUSY_LABEL[fn] || '処理しています';
+  }
+  const BUSY = { jobs: [], seq: 0, tick: null, polling: false, srv: null, staleT0: null };
+  function busyStart(fn, args) {
+    if (BUSY_SKIP[fn]) return null;
+    const job = { id: ++BUSY.seq, title: busyLabel(fn, args), t: Date.now() };
+    if (!BUSY.jobs.length) BUSY.srv = null;
+    BUSY.jobs.push(job);
+    if (!BUSY.tick) BUSY.tick = setInterval(busyRender, 250);
+    busyRender();
+    return job;
+  }
+  function busyEnd(job) {
+    if (!job) return;
+    BUSY.jobs = BUSY.jobs.filter(j => j !== job);
+    if (BUSY.srv) BUSY.staleT0 = BUSY.srv.t0; // 終わった処理の状況を、次の処理で表示しないため
+    if (!BUSY.jobs.length) {
+      clearInterval(BUSY.tick); BUSY.tick = null; BUSY.srv = null;
+      $('busy').classList.add('hidden');
+    } else busyRender();
+  }
+  // サーバーに「いま何をしているか」を1秒ごとに問い合わせる
+  function busyPoll() {
+    if (BUSY.polling || !token || !BUSY.jobs.length) return;
+    BUSY.polling = true;
+    gasRun('adminProgress', [token])
+      .then(r => { BUSY.polling = false; if (r && r.t0 !== BUSY.staleT0 && BUSY.jobs.length) { BUSY.srv = r; busyRender(); } })
+      .catch(() => { BUSY.polling = false; });
+  }
+  // 終わった手順は「〜しました」と表示する
+  const BUSY_DONE = { '読み込み': '読み込みました', '計算': '計算しました', '確認': '確認しました', '書き込み': '書き込みました', '待機': '待機しました', '絞り込み': '絞り込みました' };
+  const busyDone = x => String(x).replace(/(読み込み|計算|確認|書き込み|待機|絞り込み)中/, (m, k) => BUSY_DONE[k]);
+  function busyRender() {
+    if (!BUSY.jobs.length) return;
+    const job = BUSY.jobs[BUSY.jobs.length - 1];
+    const sec = (Date.now() - BUSY.jobs[0].t) / 1000;
+    if (sec < 0.4) return; // すぐ終わる処理ではパネルを出さない
+    $('busy').classList.remove('hidden');
+    $('busyTitle').textContent = job.title + (BUSY.jobs.length > 1 ? '（ほか' + (BUSY.jobs.length - 1) + '件）' : '');
+    $('busySec').textContent = '経過 ' + sec.toFixed(1) + '秒';
+    const r = BUSY.srv;
+    const cur = r && r.cur ? r.cur : (sec < 2 ? 'サーバーに接続しています' : 'サーバーで処理を始めています');
+    $('busyCur').textContent = cur + '…';
+    $('busyLog').innerHTML = r && r.log ? r.log.slice(-5).reverse().map(x => '<li>' + esc(busyDone(x)) + '</li>').join('') : '';
+    const note = $('busyNote');
+    note.classList.toggle('hidden', sec < 15);
+    if (sec >= 15) note.textContent = sec < 60
+      ? 'データが多いため時間がかかっています。画面は止まっていません。このままお待ちください。'
+      : 'まだ処理中です（Googleの仕組み上、1回の処理は最長6分です）。このままお待ちください。';
+    // 表の「集計中…」などの表示にも、いまの手順を出す
+    document.querySelectorAll('.busy-mirror').forEach(e => { e.textContent = cur + '…（' + Math.floor(sec) + '秒）'; });
+    if (sec >= 0.8 && (!BUSY.lastPoll || Date.now() - BUSY.lastPoll >= 1000)) { BUSY.lastPoll = Date.now(); busyPoll(); }
+  }
+  // ボタンを押している間は無効化してから処理する
+  async function run(btn, fn) {
+    if (btn) btn.disabled = true;
+    try { await fn(); } catch (e) { toast(e.message, true); }
+    if (btn) btn.disabled = false;
+  }
+
+  // 戻るリンク：キオスクから来た場合はキオスクのURLへ（キーは設定データ取得後に分かる）
+  $('backLink').href = APP_URL;
+  // 打刻画面へ戻るときは、必ず管理者をログアウトさせる
+  $('backLink').addEventListener('click', () => {
+    if (token) { try { gasRun('adminLogout', [token]).catch(() => {}); } catch (e) {} }
+    token = null; data = null; store(null);
+  });
+
+  /* ---------- ログイン ---------- */
+  function showLogin() {
+    $('loadingBox').classList.add('hidden');
+    $('loginBox').classList.remove('hidden'); $('main').classList.add('hidden'); $('logoutBtn').classList.add('hidden');
+    $('adminPass').focus();
+  }
+  function showMain() {
+    $('loadingBox').classList.add('hidden');
+    $('loginBox').classList.add('hidden'); $('main').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
+  }
+  $('loginBtn').onclick = () => run($('loginBtn'), async () => {
+    const pw = $('adminPass').value;
+    if (!pw) throw new Error('パスワードを入力してください');
+    const r = await call('adminLoginData', pw); // ログインと画面のデータの読み込みを1回で
+    token = r.token; store(token); $('adminPass').value = '';
+    render(r.data); showMain();
+  });
+  $('adminPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+  $('logoutBtn').onclick = async () => {
+    if (!(await flushTs(false))) return;
+    if (!(await flushQ())) return;
+    try { await call('adminLogout', token); } catch (e) {}
+    token = null; store(null); showLogin();
+  };
+
+  // 管理者画面を開くたびに、必ずパスワードを入力させる（前回のログイン状態は引き継がない）
+  // ただし、テストモード（設定シートの「管理者パスワード」が「不要」）のときは自動でログインする
+  store(null);
+  (async () => {
+    try {
+      const info = await call('adminBoot'); // テストモードなら、ログインと画面のデータの読み込みまで1回で済ませる
+      if (!info.required) {
+        $('testBadge').classList.remove('hidden');
+        token = info.token;
+        render(info.data); showMain();
+        return;
+      }
+    } catch (e) {}
+    showLogin();
+  })();
+
+  async function reload() { render(await call('adminGetData', token)); }
+
+  /* ---------- 画面の描画 ---------- */
+  function render(d) {
+    data = d;
+    renderLvReq();
+    renderFxReq();
+    if (FROM === 'kiosk') $('backLink').href = d.kioskUrl;
+
+    $('empList').innerHTML = d.employees.length ? d.employees.map((e, i) => `
+      <tr class="${e.active ? '' : 'off'}">
+        <td>${esc(e.id)}</td><td>${esc(e.name)}${e.pend ? ' <span class="tag warn">未保存</span>' : ''}</td>
+        <td class="hide-sp">${e.card ? '<span class="tag ok">登録済み</span>' : '<span class="tag">なし</span>'}</td>
+        <td>${e.lineLinked ? '<span class="tag ok">連携済み</span>' : '<span class="tag">未連携</span>'}</td>
+        <td class="hide-sp">${e.mobileLoggedIn ? '<span class="tag ok">ログイン中</span>' : e.pinSet === false ? '<span class="tag warn" title="本人がWeb打刻の初回にPINを設定します">PIN未設定</span>' : '<span class="tag">—</span>'}</td>
+        <td>${e.active ? '<span class="tag ok">有効</span>' : '<span class="tag err">無効</span>'}</td>
+        <td style="text-align:right"><button class="btn" data-emp="${i}">編集</button></td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">従業員が登録されていません</td></tr>';
+
+    $('locList').innerHTML = d.locations.length ? d.locations.map((l, i) => `
+      <tr class="${l.active ? '' : 'off'}">
+        <td>${esc(l.name)}${l.pend ? ' <span class="tag warn">未保存</span>' : ''}</td>
+        <td class="hide-sp">${esc(l.lat)}, ${esc(l.lng)}</td>
+        <td>${esc(l.radius)} m</td>
+        <td>${l.active ? '<span class="tag ok">有効</span>' : '<span class="tag err">無効</span>'}</td>
+        <td style="text-align:right"><button class="btn" data-loc="${i}">編集</button></td>
+      </tr>`).join('') : '<tr><td colspan="5" class="empty">拠点が登録されていません。スマホ・LINE打刻を使うには、1つ以上登録してください</td></tr>';
+
+    const sel = $('recEmp'), cur = sel.value;
+    sel.innerHTML = '<option value="">全員</option>' + d.employees.map(e => `<option value="${esc(e.id)}">${esc(e.id)} ${esc(e.name)}</option>`).join('');
+    sel.value = cur;
+    renderEmpTabs();
+
+    $('setOut').value = d.settings.outOfRange === '記録' ? '記録' : '拒否';
+    $('setAcc').value = d.settings.maxAcc;
+    $('setDup').value = d.settings.dupMin;
+    const dowOpts = ['日', '月', '火', '水', '木', '金', '土'].map(w => '<option value="' + w + '">' + w + '曜日</option>').join('');
+    $('setHoliday').innerHTML = dowOpts; $('setWeekStart').innerHTML = dowOpts;
+    $('setShotei').value = d.settings.shotei;
+    $('setHoliday').value = d.settings.holiday;
+    $('setWeekStart').value = d.settings.weekStart;
+    $('setRestRule').value = d.settings.restRule || '週1日';
+    $('setRestBase').value = d.settings.restBase || '';
+    $('setRestBaseBox').classList.toggle('hidden', $('setRestRule').value !== '4週4日');
+    $('setFiscal').innerHTML = Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '月</option>').join('');
+    $('setFiscal').value = String(d.settings.fiscalMonth || 4);
+    $('payRows').innerHTML = (d.settings.pay || []).map(p => '<div><label style="margin:6px 0 2px">' + esc(p.type) + '</label><select data-type="' + esc(p.type) + '">' +
+      '<option value="有給">有給（給与あり）</option><option value="無給">無給（給与なし）</option></select></div>').join('');
+    (d.settings.pay || []).forEach(p => { document.querySelector('#payRows select[data-type="' + p.type + '"]').value = p.value; });
+    const minOpts = '<option value="0">なし</option>' + Array.from({ length: 24 }, (_, i) => (i + 1) * 5)
+      .map(m => '<option value="' + m + '">' + (m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '') : m + '分') + '</option>').join('');
+    $('breakRows').innerHTML = (d.settings.breaks || []).map(b =>
+      '<div class="brk-row" data-key="' + b.key + '"><label>' + esc(b.label) + '（休憩時間）</label><select class="brk-min">' + minOpts + '</select></div>').join('');
+    (d.settings.breaks || []).forEach(b => { document.querySelector('.brk-row[data-key="' + b.key + '"] .brk-min').value = String(b.min); });
+    $('urlMobile').value = d.mobileUrl;
+    $('urlKiosk').value = d.kioskUrl;
+    $('lineState').innerHTML = d.lineReady
+      ? '<span class="tag ok">設定済み</span> <span class="help">従業員はLINE公式アカウントのリッチメニューから打刻できます</span>'
+      : '<span class="tag warn">未設定</span> <span class="help">スクリプト プロパティに LINE_LOGIN_CHANNEL_ID を設定すると使えます</span>';
+  }
+
+  /* ---------- タブ ---------- */
+  $('tabs').onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (!(await flushTs(false))) return; // 勤怠表の未保存の変更を先に保存
+    if (!(await flushQ())) return;       // 従業員・有給休暇管理・設定の未保存の変更を保存
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+    ['emp', 'shift', 'ts', 'lv', 'req', 'rec', 'set'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+    if (b.dataset.tab === 'rec') loadRecords();
+    if (b.dataset.tab === 'lv') run(null, loadLeave);
+    if (b.dataset.tab === 'req') run(null, reload); // 開くたびに最新の申請・依頼を読み込む
+    if (b.dataset.tab === 'shift') run(null, loadShifts); // 開くたびに最新のシフトを読み込む
+    if (b.dataset.tab === 'ts' && tsEmpId) run(null, loadTimesheet); // 開くたびに最新の設定・打刻で集計し直す
+  };
+
+  /* ---------- モーダル共通 ---------- */
+  function openModal(id) { $(id).classList.remove('hidden'); }
+  function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden')); }
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
+
+  /* ---------- 従業員 ---------- */
+  $('addEmp').onclick = () => openEmp(null);
+  $('empList').onclick = e => { const b = e.target.closest('[data-emp]'); if (b) openEmp(data.employees[b.dataset.emp]); };
+  function openEmp(emp) {
+    editEmp = emp;
+    $('empTitle').textContent = emp ? '従業員を編集' : '従業員を追加';
+    $('fEmpId').value = emp ? emp.id : '';
+    $('fEmpName').value = emp ? emp.name : '';
+    $('fEmpCard').value = emp ? emp.card : '';
+    $('fEmpPin').value = '';
+    $('fEmpActive').checked = emp ? emp.active : true;
+    $('fEmpHire').value = emp ? emp.hire || '' : '';
+    $('fEmpWdays').value = String(emp ? emp.wdays || 5 : 5);
+    const off = emp ? emp.offDays || '' : '';
+    $('fEmpOff').innerHTML = ['日', '月', '火', '水', '木', '金', '土'].map(w => '<label><input type="checkbox" value="' + w + '"' + (off.indexOf(w) >= 0 ? ' checked' : '') + '>' + w + '</label>').join('');
+    $('fEmpKids').value = emp ? emp.kids || 0 : 0;
+    $('fEmpFamily').value = emp ? emp.family || 0 : 0;
+    $('fPinLabel').textContent = emp ? (emp.pinSet === false ? 'PIN（未設定：空欄なら本人がWeb打刻の初回に設定）' : 'PINを変更する（変更しない場合は空欄）')
+      : 'PIN（4〜8桁の数字。空欄なら本人がWeb打刻の初回に設定）';
+    $('fPinHelp').textContent = emp ? '従業員がPINを忘れたときは、ここで新しいPINを設定して本人に伝えてください。' : 'スマホ打刻・LINE連携のときに従業員が入力します。';
+    $('empSub').classList.toggle('hidden', !emp);
+    $('unlinkLine').disabled = !(emp && emp.lineLinked);
+    $('resetMobile').disabled = !(emp && emp.mobileLoggedIn);
+    openModal('empModal');
+  }
+  $('saveEmp').onclick = () => run($('saveEmp'), async () => {
+    const f = {
+      row: editEmp ? editEmp.row : null, origId: editEmp ? editEmp.id : null,
+      id: $('fEmpId').value, name: $('fEmpName').value, card: $('fEmpCard').value,
+      pin: $('fEmpPin').value, active: $('fEmpActive').checked,
+      hire: $('fEmpHire').value, wdays: Number($('fEmpWdays').value),
+      offDays: [...document.querySelectorAll('#fEmpOff input:checked')].map(x => x.value).join(''),
+      kids: Number($('fEmpKids').value || 0), family: Number($('fEmpFamily').value || 0),
+    };
+    // 入力のチェック（保存するときにサーバーでも確かめます）
+    f.id = String(f.id || '').trim(); f.name = String(f.name || '').trim(); f.pin = String(f.pin || '').trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(f.id)) throw new Error('従業員IDは半角英数字で入力してください（- と _ も使えます）');
+    if (!f.name) throw new Error('氏名を入力してください');
+    if (f.pin && !/^\d{4,8}$/.test(f.pin)) throw new Error('PINは4〜8桁の数字で入力してください');
+    if (data.employees.some(x => x !== editEmp && x.id === f.id)) throw new Error('従業員ID「' + f.id + '」はすでに使われています');
+    gqSnapshot();
+    let e = editEmp;
+    const key = 'emp:' + (e ? (e.row != null ? e.row : e.tmpKey) : 'new' + (++gqSeq));
+    if (!e) { e = { row: null, tmpKey: key.slice(4), lineLinked: false, mobileLoggedIn: false }; data.employees.push(e); }
+    const prev = gqHas(key);
+    if (prev) { f.origId = prev.args[0].origId; if (!f.pin) f.pin = prev.args[0].pin; }
+    f.row = e.row;
+    Object.assign(e, { id: f.id, name: f.name, card: String(f.card || '').trim(), active: f.active, hire: f.hire, wdays: f.wdays,
+      offDays: f.offDays, kids: f.kids, family: f.family, pend: true });
+    gqPut(key, 'adminSaveEmployee', [f], '従業員 ' + f.id + ' ' + f.name);
+    render(data);
+    closeModals(); toast('変更を控えました（ほかのページに切り替えたときに保存します）');
+  });
+  $('unlinkLine').onclick = () => {
+    if (!confirm(editEmp.name + ' さんのLINE連携を解除しますか？\n（次にLINEで開いたときに、従業員IDとPINで連携し直します）')) return;
+    run($('unlinkLine'), async () => { if (!(await flushQ())) return; render(await call('adminUnlinkLine', token, editEmp.row, editEmp.id)); closeModals(); toast('LINE連携を解除しました'); });
+  };
+  $('resetMobile').onclick = () => {
+    if (!confirm(editEmp.name + ' さんのスマホのログインを解除しますか？')) return;
+    run($('resetMobile'), async () => { if (!(await flushQ())) return; render(await call('adminResetMobile', token, editEmp.row, editEmp.id)); closeModals(); toast('ログインを解除しました'); });
+  };
+
+  /* ---------- 拠点 ---------- */
+  $('addLoc').onclick = () => openLoc(null);
+  $('locList').onclick = e => { const b = e.target.closest('[data-loc]'); if (b) openLoc(data.locations[b.dataset.loc]); };
+  function openLoc(loc) {
+    editLoc = loc;
+    $('locTitle').textContent = loc ? '拠点を編集' : '拠点を追加';
+    $('fLocName').value = loc ? loc.name : '';
+    $('fLocLat').value = loc ? loc.lat : '';
+    $('fLocLng').value = loc ? loc.lng : '';
+    $('fLocRadius').value = loc ? loc.radius : 150;
+    $('fLocActive').checked = loc ? loc.active : true;
+    $('delLoc').classList.toggle('hidden', !loc);
+    openModal('locModal');
+  }
+  // 「35.681, 139.767」を緯度欄に貼り付けたら自動で分ける
+  $('fLocLat').addEventListener('input', () => {
+    const m = $('fLocLat').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,，、\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
+    if (m) { $('fLocLat').value = m[1]; $('fLocLng').value = m[2]; }
+  });
+  $('useHere').onclick = () => {
+    if (!navigator.geolocation) return toast('この端末は位置情報に対応していません', true);
+    $('useHere').disabled = true; toast('現在地を取得中…');
+    navigator.geolocation.getCurrentPosition(p => {
+      $('fLocLat').value = p.coords.latitude.toFixed(6);
+      $('fLocLng').value = p.coords.longitude.toFixed(6);
+      $('useHere').disabled = false;
+      toast(`現在地を入れました（誤差 約${Math.round(p.coords.accuracy)}m）`);
+    }, () => { $('useHere').disabled = false; toast('現在地を取得できませんでした', true); },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  };
+  $('openMap').onclick = () => {
+    const lat = $('fLocLat').value, lng = $('fLocLng').value;
+    if (!lat || !lng) return toast('緯度・経度を入力してください', true);
+    window.open(MAPS_URL + encodeURIComponent(lat + ',' + lng), '_blank');
+  };
+  $('saveLoc').onclick = () => run($('saveLoc'), async () => {
+    const f = {
+      row: editLoc ? editLoc.row : null, origName: editLoc ? editLoc.name : null,
+      name: $('fLocName').value, lat: $('fLocLat').value.trim(), lng: $('fLocLng').value.trim(),
+      radius: $('fLocRadius').value, active: $('fLocActive').checked,
+    };
+    f.name = String(f.name || '').trim();
+    const lat = Number(f.lat), lng = Number(f.lng), radius = Number(f.radius);
+    if (!f.name) throw new Error('拠点名を入力してください');
+    if (f.lat === '' || isNaN(lat) || lat < -90 || lat > 90) throw new Error('緯度が正しくありません');
+    if (f.lng === '' || isNaN(lng) || lng < -180 || lng > 180) throw new Error('経度が正しくありません');
+    if (isNaN(radius) || radius < 10 || radius > 5000) throw new Error('許可半径は10〜5000mで入力してください');
+    gqSnapshot();
+    let l = editLoc;
+    const key = 'loc:' + (l ? (l.row != null ? l.row : l.tmpKey) : 'new' + (++gqSeq));
+    if (!l) { l = { row: null, tmpKey: key.slice(4) }; data.locations.push(l); }
+    const prev = gqHas(key);
+    if (prev) f.origName = prev.args[0].origName;
+    f.row = l.row;
+    Object.assign(l, { name: f.name, lat: lat, lng: lng, radius: Math.round(radius), active: f.active, pend: true });
+    gqPut(key, 'adminSaveLocation', [f], '拠点 ' + f.name);
+    render(data);
+    closeModals(); toast('変更を控えました（ほかのページに切り替えたときに保存します）');
+  });
+  $('delLoc').onclick = () => {
+    if (!confirm('拠点「' + editLoc.name + '」を削除しますか？\n（一時的に止めたいだけなら「有効」のチェックを外すこともできます）')) return;
+    gqSnapshot();
+    const l = editLoc, key = 'loc:' + (l.row != null ? l.row : l.tmpKey), prev = gqHas(key);
+    data.locations = data.locations.filter(x => x !== l);
+    if (l.row == null) gqDrop(key); // まだ保存していない拠点は控えを消すだけ
+    else gqPut(key, 'adminDeleteLocation', [l.row, prev ? prev.args[0].origName : l.name], '拠点の削除 ' + l.name);
+    render(data);
+    closeModals(); toast('削除を控えました（ほかのページに切り替えたときに保存します）');
+  };
+
+  /* ---------- 打刻記録 ---------- */
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  $('recDate').value = today();
+  $('recDate').onchange = loadRecords;
+  $('recEmp').onchange = loadRecords;
+  $('recAll').onclick = () => { $('recDate').value = ''; loadRecords(); };
+  async function loadRecords() {
+    const q = { date: $('recDate').value, empId: $('recEmp').value }, key = 'rec|' + JSON.stringify(q);
+    if (!viewCache[key]) $('recList').innerHTML = '<tr><td colspan="6" class="empty busy-mirror">読み込み中…</td></tr>';
+    try {
+      await loadView('rec', key, 'adminGetRecords', [token, q], renderRecords);
+    } catch (e) {
+      $('recList').innerHTML = ''; toast(e.message, true);
+    }
+  }
+  function renderRecords(r) {
+    {
+      const jt = j => j === '範囲内' ? 'ok' : j === '範囲外' ? 'err' : j === '精度不足' ? 'warn' : '';
+      $('recList').innerHTML = r.rows.length ? r.rows.map(x => `
+        <tr>
+          <td>${esc(x.time)}</td><td>${esc(x.name)}</td><td>${esc(x.type)}</td>
+          <td class="hide-sp">${esc(x.method)}</td>
+          <td><span class="tag ${jt(x.judge)}">${esc(x.judge || '—')}</span></td>
+          <td class="hide-sp">${x.lat != null
+            ? `<a href="${MAPS_URL}${x.lat},${x.lng}" target="_blank">${esc(x.near || '地図')}${x.dist !== '' ? ' ' + esc(x.dist) + 'm' : ''}</a>`
+            : '—'}</td>
+        </tr>`).join('') + (r.truncated ? '<tr><td colspan="6" class="empty">新しい300件まで表示しています</td></tr>' : '')
+        : '<tr><td colspan="6" class="empty">打刻記録はありません</td></tr>';
+    }
+  }
+
+  /* ---------- 勤怠表 ---------- */
+  const hmm = m => m ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : '';
+  $('tsMonth').value = today().slice(0, 7);
+  /* 対象月のカレンダー */
+  let mpYear = 0;
+  const ymLabel = v => Number(v.slice(0, 4)) + '年' + Number(v.slice(5, 7)) + '月';
+  async function setTsMonth(v) {
+    if (v !== $('tsMonth').value && !(await flushTs(false))) return;
+    const changed = v !== $('tsMonth').value;
+    $('tsMonth').value = v;
+    $('tsMonthBtn').textContent = ymLabel(v);
+    $('tsMonthPop').classList.add('hidden');
+    if (changed) $('tsMonth').onchange();
+  }
+  function drawMonthPop() {
+    const cur = $('tsMonth').value, now = today().slice(0, 7);
+    $('tsMpYear').textContent = mpYear + '年';
+    $('tsMpGrid').innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const v = mpYear + '-' + String(i + 1).padStart(2, '0');
+      return '<button type="button" data-m="' + v + '" class="' + (v === cur ? 'on' : v === now ? 'now' : '') + '">' + (i + 1) + '月</button>';
+    }).join('');
+  }
+  $('tsMonthBtn').textContent = ymLabel($('tsMonth').value);
+  $('tsMonthBtn').onclick = () => {
+    const pop = $('tsMonthPop');
+    if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); return; }
+    mpYear = Number($('tsMonth').value.slice(0, 4)); drawMonthPop(); pop.classList.remove('hidden');
+  };
+  $('tsMonthPick').addEventListener('click', e => {
+    const nav = e.target.closest('[data-step]');
+    if (nav) { const [y, m] = $('tsMonth').value.split('-').map(Number); const d = new Date(y, m - 1 + Number(nav.dataset.step), 1);
+      setTsMonth(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); return; }
+    const yb = e.target.closest('[data-y]'); if (yb) { mpYear += Number(yb.dataset.y); drawMonthPop(); return; }
+    const mb = e.target.closest('[data-m]'); if (mb) { setTsMonth(mb.dataset.m); return; }
+    if (e.target.id === 'tsMpNow') setTsMonth(today().slice(0, 7));
+  });
+  // カレンダーの外を押す・Escで閉じる
+  document.addEventListener('click', e => { if (!e.target.closest('#tsMonthPick')) $('tsMonthPop').classList.add('hidden'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('tsMonthPop').classList.add('hidden'); });
+  let tsEmpId = '';
+  // 従業員タブ：従業員番号の小さい順に左から並べる（上段：従業員番号、下段：名前）
+  function renderEmpTabs() {
+    const list = data.employees.slice().sort((a, b) => a.id.localeCompare(b.id, 'ja', { numeric: true }));
+    if (!list.some(e => e.id === tsEmpId)) tsEmpId = list.length ? list[0].id : '';
+    $('tsEmpTabs').innerHTML = list.length
+      ? list.map(e => '<button type="button" class="emp-tab' + (e.id === tsEmpId ? ' on' : '') + (e.active ? '' : ' inactive') + '" data-id="' + esc(e.id) + '">' +
+          '<span class="no">' + esc(e.id) + '</span><span class="nm">' + esc(e.name) + '</span></button>').join('')
+      : '<div class="help" style="padding:8px">従業員が登録されていません</div>';
+  }
+  $('tsEmpTabs').onclick = async e => {
+    const b = e.target.closest('.emp-tab'); if (!b) return;
+    if (b.dataset.id !== tsEmpId && !(await flushTs(false))) return;
+    tsEmpId = b.dataset.id;
+    document.querySelectorAll('#tsEmpTabs .emp-tab').forEach(x => x.classList.toggle('on', x === b));
+    run(null, loadTimesheet);
+  };
+  $('tsMonth').onchange = () => { if (tsEmpId) run(null, loadTimesheet); };
+  async function loadTimesheet() {
+    if (!$('tsMonth').value || !tsEmpId) throw new Error('対象月と従業員を選んでください');
+    const ym = $('tsMonth').value, key = 'ts|' + ym + '|' + tsEmpId;
+    if (!viewCache[key]) $('tsList').innerHTML = '<tr><td colspan="14" class="empty busy-mirror">集計中…</td></tr>';
+    await loadView('ts', key, 'adminGetTimesheet', [token, ym, tsEmpId], renderTimesheet);
+  }
+  let tsData = null;
+  // 「休暇」の欄：勤務のない日はプルダウンで休暇を選べる（あとから変更・取り消しもできる）
+  const DAY_LEAVES = ['年次有給休暇', '欠勤', '特別休暇', '無給休暇', '生理休暇', '子の看護休暇', '介護休暇'];
+  function leaveCell(r, i) {
+    const items = r.leaveItems || [];
+    const labels = (r.leave || []).map(f => '<span class="lvm' + (/^欠勤|^無給/.test(f) ? ' abs' : /^有給/.test(f) ? '' : ' oth') + '">' + esc(f) + '</span>').join('／');
+    const worked = !!(r.start || r.end);
+    // 1日まるごとの休暇が1つだけ、または休暇なし のときはプルダウン。半日・時間単位・期間の休業は文字で表示
+    const simple = !worked && (items.length === 0 || (items.length === 1 && items[0].unit === '全日' && DAY_LEAVES.indexOf(items[0].type) >= 0));
+    if (r.isHol && !items.length) return worked ? '<span class="hol">法定休日</span>' : selectHtml(r, i, '');
+    if (!simple) return (r.isHol ? '<span class="hol">法定休日</span>' : '') + (labels || (worked ? '' : '—'));
+    const cur = items.length ? items[0].type : '';
+    return selectHtml(r, i, cur);
+  }
+  function selectHtml(r, i, cur) {
+    const first = r.isHol ? '法定休日' : r.offDay ? '所定休日' : '—';
+    const cls = cur === '欠勤' || cur === '無給休暇' ? ' abs' : cur ? ' has' : ' off';
+    return '<select class="lvsel' + cls + '" data-lv-i="' + i + '" title="休暇を選ぶと登録します（あとから変更できます）">' +
+      '<option value="">' + first + '</option>' + DAY_LEAVES.map(t => '<option value="' + t + '"' + (t === cur ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
+  }
+  $('tsList').addEventListener('change', e => {
+    const sel = e.target.closest('select.lvsel'); if (!sel || !tsData) return;
+    const r = tsData.rows[Number(sel.dataset.lvI)]; if (!r) return;
+    setLeaveLocal(r, sel.value, (r.leaveItems || [])[0] || null);
+    renderTimesheet(tsData);
+  });
+
+  /* ---------- 勤怠表の修正を控えておき、ページを切り替えたときにまとめて保存 ---------- */
+  let tsPend = null;   // { empId, ym, ops: { 日付: { date, day, leave } }, orig: 修正前の勤怠表 }
+  const pendCount = () => tsPend ? Object.keys(tsPend.ops).length : 0;
+  function pendBar() {
+    const n = pendCount();
+    $('tsPendBar').classList.toggle('hidden', !n);
+    $('tsPendN').textContent = n;
+  }
+  function pendOp(r) {
+    if (!tsPend) tsPend = { empId: tsData.emp.id, ym: tsData.ym, ops: {}, orig: JSON.parse(JSON.stringify(tsData)) };
+    return tsPend.ops[r.key] || (tsPend.ops[r.key] = { date: r.key, day: null, leave: null });
+  }
+  function pendTidy(r) { // 元に戻った日は控えから外す
+    const op = tsPend && tsPend.ops[r.key];
+    if (op && !op.day && !op.leave) { delete tsPend.ops[r.key]; r.pend = false; }
+    if (tsPend && !pendCount()) tsPend = null;
+  }
+  // 勤務の修正（出勤・退勤・休憩、または取り消し）を控える
+  function setDayLocal(r, d) {
+    const op = pendOp(r);
+    op.day = d;
+    if (d.clear) { r.start = ''; r.end = ''; r.brk = 0; r.brkFix = null; }
+    else { r.start = d.start; r.end = (d.endNext ? '翌' : '') + d.end; r.brkFix = d.brk; if (d.brk != null) r.brk = d.brk; }
+    r.pend = true; r.pendDay = true;
+  }
+  // 休暇の変更を控える（old：取り消す休暇、next：新しい休暇の種類。'' は休暇なし）
+  function setLeaveLocal(r, next, old) {
+    if (!r.origLeave) r.origLeave = { items: r.leaveItems || [], labels: r.leave || [] };
+    const op = pendOp(r);
+    let orig = op.leave ? op.leave.old : (old && old.src !== 'pending' ? { src: old.src, row: old.row, type: old.type } : null);
+    if (old && old.src === 'pending' && !op.leave) orig = null;
+    if (next === (orig ? orig.type : '') && (!orig || r.origLeave.items.length === 1)) {
+      op.leave = null; // 元の状態に戻った
+      r.leaveItems = r.origLeave.items; r.leave = r.origLeave.labels;
+    } else {
+      op.leave = { old: orig, next: next };
+      const keep = r.origLeave.items.filter(x => !orig || x.row !== orig.row || x.src !== orig.src);
+      r.leaveItems = next ? [{ src: 'pending', type: next, label: next, unit: '全日' }] : keep;
+      r.leave = r.leaveItems.map(x => x.label);
+    }
+    r.pend = true;
+    pendTidy(r);
+  }
+  // まとめて保存（rebuild：保存後の勤怠表をこの画面に表示するとき true）
+  async function flushTs(rebuild) {
+    if (inl && inlineDirty()) inlineSave(); // 入力途中の行も控えに入れる
+    if (!pendCount()) return true;
+    const p = tsPend;
+    const ops = Object.values(p.ops).sort((a, b) => a.date < b.date ? -1 : 1).map(o => ({ date: o.date, day: o.day, leave: o.leave }));
+    try {
+      const r = await call('adminSaveBatch', token, p.ym, p.empId, ops, !!rebuild);
+      tsPend = null; lvData = null;
+      if (rebuild && r.timesheet) renderTimesheet(r.timesheet); else pendBar();
+      if (r.errors.length) toast('保存できなかった変更があります：' + r.errors.map(x => x.date.slice(5).replace('-', '/') + ' ' + x.message).join('／'), true);
+      else toast(r.saved + '件の変更を保存しました');
+      return true;
+    } catch (e) {
+      toast('保存できませんでした：' + e.message, true);
+      return false;
+    }
+  }
+  $('tsPendSave').onclick = () => run($('tsPendSave'), () => flushTs(true));
+  $('tsPendUndo').onclick = () => {
+    if (!tsPend || !confirm('未保存の変更（' + pendCount() + '件）を取り消して、元に戻しますか？')) return;
+    const o = tsPend.orig; tsPend = null; renderTimesheet(o);
+  };
+  // 保存していない変更があるままページを閉じようとしたら確認する
+  window.addEventListener('beforeunload', e => { if (pendCount() || gq.length) { e.preventDefault(); e.returnValue = ''; } });
+  // 打刻修正の依頼を承認して入った値のセルは薄い黄色（その後に画面で書き換えた未保存の値は除く）
+  const rq = (r, k) => (r.req && r.req[k] && !r.pend ? ' reqv' : '');
+  // 勤怠表の「シフト」列（予定）。休みのシフトは「休」だけ
+  function shiftCell(r) {
+    const s = r.shift;
+    if (!s) return '<td class="shf"></td>';
+    const tm = s.s ? s.s + '-' + s.e : '';
+    return '<td class="shf" title="' + esc((s.p || '') + ' ' + tm + (s.memo ? '（' + s.memo + '）' : '')) + '"><span class="sp" style="background:' + esc(s.color || '#e2e8f0') + '">' + esc(s.p || (tm ? '勤務' : '休')) + '</span>' + (tm ? '<small>' + tm + '</small>' : '') + '</td>';
+  }
+  const tsShiftDays = t => t.rows.filter(r => r.shift && r.shift.s).length;
+  function renderTimesheet(t) {
+    tsData = t;
+    inl = null;
+    pendBar();
+    const T = t.totals;
+    $('tsInfo').textContent = t.ym.replace('-', '年') + '月　' + t.emp.id + ' ' + t.emp.name + '　（所定 ' + hmm(t.settings.shotei) + '／法定休日 ' + t.settings.holiday + '曜日／週の起算日 ' + t.settings.weekStart + '曜日）';
+    const stat = (k, v, cls) => '<div class="stat ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+    $('tsStats').innerHTML =
+      stat('出勤日数', T.days + '日') + stat('実働時間', hmm(T.work) || '0:00') + stat('休憩時間', hmm(T.brk) || '0:00') +
+      stat('時間外', hmm(T.ot) || '0:00', T.ot > 45 * 60 ? 'warn' : '') + stat('うち60h超', hmm(T.over60) || '0:00', T.over60 ? 'err' : '') +
+      stat('深夜', hmm(T.night) || '0:00') + stat('法定休日', hmm(T.hol) || '0:00') + stat('法定内残業', hmm(T.legalIn) || '0:00') +
+      stat('有給取得', lvD(T.leave || 0)) +
+      (Object.keys(T.other || {}).length ? stat('有給以外の休暇', Object.keys(T.other).map(k => esc(k) + ' ' + lvD(T.other[k])).join('<br>'), (Object.keys(T.other).some(k => k === '欠勤') ? 'warn ' : '') + 'list') : '') +
+      stat('所定休日', (T.offDays || 0) + '日') +
+      stat('休日不足', (T.restShort || 0) + '回', T.restShort ? 'err' : '') +
+      stat('休憩不足', T.breakShort + '日', T.breakShort ? 'err' : '') + stat('打刻漏れ', T.missing + '日', T.missing ? 'err' : '');
+    $('tsList').innerHTML = t.rows.map((r, i) => '<tr class="' + (r.isHol ? 'sun' : r.offDay ? 'offd' : r.dow === '土' ? 'sat' : '') + (r.pend ? ' pend' : '') + '"' + (r.pend ? ' title="未保存の変更があります"' : '') + '>' +
+      '<td>' + r.date + '</td><td>' + r.dow + '</td>' + shiftCell(r) + '<td class="ed' + rq(r, 's') + '" data-f="s">' + esc(r.start) + '</td><td class="ed' + rq(r, 'e') + '" data-f="e">' + esc(r.end) + '</td>' +
+      '<td class="ed' + rq(r, 'b') + '" data-f="b">' + hmm(r.brk) + '</td>' + (r.pendDay ? '<td class="calc">保存後</td><td></td><td></td><td></td><td></td><td></td>' :
+      '<td>' + hmm(r.work) + '</td><td>' + hmm(r.legalIn) + '</td><td>' + hmm(r.ot) + '</td>' +
+      '<td>' + hmm(r.over60) + '</td><td>' + hmm(r.night) + '</td><td>' + hmm(r.hol) + '</td>') +
+      '<td class="note" title="' + esc((r.leave || []).concat(r.flags).join('／')) + '">' + leaveCell(r, i) + (r.flags.length ? '<span class="flg">' + r.flags.map(f => f === '管理者修正' ? '<span class="fix">' + esc(f) + '</span>' : f === '修正依頼' ? '<span class="rqf" title="従業員の打刻修正の依頼を承認して反映しました">' + esc(f) + '</span>' : /^(遅刻|早退|シフトあり)/.test(f) ? '<span class="late">' + esc(f) + '</span>' : r.cal && f.indexOf(r.cal.t) === 0 ? '<span class="calf">' + esc(f) + '</span>' : esc(f)).join('／') + '</span>' : '') + '</td>' +
+      '<td class="act"><button type="button" data-day="' + i + '" title="修正理由の入力・この日の勤務の取り消し">詳細</button></td></tr>').join('') +
+      '<tr class="total"><td>合計</td><td></td><td>' + (tsShiftDays(t) ? 'シフト ' + tsShiftDays(t) + '日' : '') + '</td><td colspan="2">出勤 ' + T.days + '日</td><td>' + hmm(T.brk) + '</td><td>' + hmm(T.work) + '</td><td>' + hmm(T.legalIn) + '</td><td>' + hmm(T.ot) + '</td><td>' + hmm(T.over60) + '</td><td>' + hmm(T.night) + '</td><td>' + hmm(T.hol) + '</td><td></td><td></td></tr>';
+  }
+
+  /* ---------- 勤怠表の修正 ---------- */
+  let dayEdit = null;
+  $('tsList').onclick = e => {
+    if (e.target.closest('tr.editing')) return;
+    const cell = e.target.closest('td.ed');
+    if (cell && tsData) { inlineOpen(cell.parentElement.rowIndex - 1, cell.dataset.f); return; }
+    const b = e.target.closest('[data-day]'); if (!b || !tsData) return;
+    const r = tsData.rows[Number(b.dataset.day)];
+    dayEdit = r;
+    const next = /^翌/.test(r.end);
+    $('dayTitle').textContent = tsData.emp.id + ' ' + tsData.emp.name + '　' + r.date + '（' + r.dow + '）の勤怠を修正';
+    $('fDayStart').value = r.start || '';
+    $('fDayEnd').value = r.end.replace(/^翌/, '');
+    $('fDayNext').checked = next;
+    const opts = '<option value="">自動（設定した休憩と打刻から計算）</option>' + Array.from({ length: 61 }, (_, k) => k * 5)
+      .map(m => '<option value="' + m + '">' + (m === 0 ? 'なし（0分）' : (m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '') : m + '分')) + '</option>').join('');
+    $('fDayBrk').innerHTML = opts;
+    $('fDayBrk').value = r.start && r.end ? String(Math.min(300, Math.round(r.brk / 5) * 5)) : '';
+    $('fDayReason').value = '';
+    $('clearDay').classList.toggle('hidden', !r.start && !r.end);
+    $('dayNow').textContent = r.start || r.end
+      ? '現在：出勤 ' + (r.start || '—') + '／退勤 ' + (r.end || '—') + '／休憩 ' + (hmm(r.brk) || '0:00') + '／実働 ' + (hmm(r.work) || '0:00')
+      : 'この日の打刻はありません（' + (r.isHol ? '法定休日' : r.leave && r.leave.length ? '休暇' : r.offDay ? '所定休日' : '勤務なし') + '）。出勤・退勤を入れると勤務として登録します';
+    $('fDayKind').value = '';
+    $('dayKindBox').classList.toggle('hidden', !!(r.start || r.end) || r.isHol || !!(r.leaveItems && r.leaveItems.some(x => x.range)));
+    const items = r.leaveItems || [];
+    $('dayLeaveBox').classList.toggle('hidden', !items.length);
+    $('dayLeaves').innerHTML = items.map((x, i) => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span class="tag">' + esc(x.label) + (x.range ? '（' + esc(x.range) + '）' : '') + '</span>' +
+      '<button type="button" class="btn danger" style="padding:3px 10px;font-size:12px" data-leave-i="' + i + '">取消</button></div>').join('');
+    openModal('dayModal');
+  };
+  /* ---------- 勤怠表をその場で修正（セルを押して入力） ---------- */
+  let inl = null;              // { i, tr, orig }
+  let inlSaving = false, inlPending = null;
+  const brkOpts = () => '<option value="">自動</option>' + Array.from({ length: 61 }, (_, k) => k * 5)
+    .map(m => '<option value="' + m + '">' + (m === 0 ? '0分' : hmm(m)) + '</option>').join('');
+  function inlineOpen(i, field) {
+    if (inlSaving) { inlPending = { i: i, field: field }; return; }
+    if (inl && inl.i === i) return;
+    if (inl && inlineDirty()) { inlPending = { i: i, field: field }; inlineSave(); return; } // 先に今の行を保存
+    if (inl) inlineClose();
+    const r = tsData.rows[i];
+    const tr = $('tsList').rows[i];
+    if (!r || !tr) return;
+    const next = /^翌/.test(r.end);
+    tr.classList.add('editing');
+    tr.cells[3].innerHTML = '<input type="time" class="ie-s" value="' + esc(r.start) + '">';
+    tr.cells[4].innerHTML = '<input type="time" class="ie-e" value="' + esc(r.end.replace(/^翌/, '')) + '"><label class="nx"><input type="checkbox" class="ie-n"' + (next ? ' checked' : '') + '>翌日</label>';
+    tr.cells[5].innerHTML = '<select class="ie-b">' + brkOpts() + '</select>';
+    tr.cells[13].innerHTML = '<button type="button" class="sv" data-inl="save" title="保存（Enter）">保存</button> <button type="button" data-inl="cancel" title="やめる（Esc）">✕</button>';
+    const q = c => tr.querySelector(c);
+    if (r.brkFix != null) q('.ie-b').value = String(r.brkFix); // 手入力した休憩はそのまま引き継ぐ
+    const orig = { s: q('.ie-s').value, e: q('.ie-e').value, n: q('.ie-n').checked, b: q('.ie-b').value };
+    inl = { i: i, tr: tr, orig: orig };
+    const f = { s: '.ie-s', e: '.ie-e', b: '.ie-b' }[field] || '.ie-s';
+    const el = q(f); el.focus(); if (el.select && el.type !== 'time') el.select();
+  }
+  function inlineVals() {
+    const q = c => inl.tr.querySelector(c);
+    return { s: q('.ie-s').value, e: q('.ie-e').value, n: q('.ie-n').checked, b: q('.ie-b').value };
+  }
+  function inlineDirty() {
+    if (!inl) return false;
+    const v = inlineVals(), o = inl.orig;
+    return v.s !== o.s || v.e !== o.e || v.n !== o.n || v.b !== o.b;
+  }
+  function inlineClose() {
+    if (!inl) return;
+    const k = inl.i; inl = null;
+    renderTimesheet(tsData); // 元の表示に戻す
+    return k;
+  }
+  function inlineSave() {
+    if (!inl || inlSaving) return;
+    if (!inlineDirty()) { inlineClose(); return; }
+    const v = inlineVals(), r = tsData.rows[inl.i];
+    if (!v.s) { toast('出勤時刻を入力してください（この日の勤務を消すときは「詳細」から取り消してください）', true); return; }
+    if (v.e && !v.n && v.e <= v.s) { toast('退勤は出勤より後の時刻にしてください（日をまたぐ場合は「翌日」にチェック）', true); return; }
+    // その場では保存せず、画面に控える（ページを切り替えたときにまとめて保存）
+    setDayLocal(r, { clear: false, reason: '', start: v.s, end: v.e, endNext: v.n, brk: v.b === '' ? null : Number(v.b) });
+    inl = null;
+    renderTimesheet(tsData);
+    if (inlPending) { const p = inlPending; inlPending = null; inlineOpen(p.i, p.field); }
+  }
+  $('tsList').addEventListener('keydown', e => {
+    if (!inl || !e.target.closest('tr.editing')) return;
+    if (e.key === 'Enter') { e.preventDefault(); inlineSave(); }
+    if (e.key === 'Escape') { e.preventDefault(); inlineClose(); }
+  });
+  $('tsList').addEventListener('click', e => {
+    const b = e.target.closest('[data-inl]'); if (!b) return;
+    if (b.dataset.inl === 'save') inlineSave(); else inlineClose();
+  });
+  // 入力欄から外へ出たら、変更があれば自動で保存する
+  $('tsList').addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (!inl || inlSaving) return;
+      if (inl.tr.contains(document.activeElement)) return;
+      if (inlineDirty()) inlineSave(); else inlineClose();
+    }, 150);
+  });
+  // 「勤務がない日の扱い」の休暇を登録（全日）
+  function saveDayLeave(kind) {
+    const r = dayEdit;
+    setLeaveLocal(r, kind, null);
+    renderTimesheet(tsData);
+    closeModals(); toast(r.date + ' を「' + kind + '」にしました（未保存）');
+  }
+  $('dayLeaves').onclick = e => {
+    const b = e.target.closest('[data-leave-i]'); if (!b) return;
+    const x = (dayEdit.leaveItems || [])[Number(b.dataset.leaveI)]; if (!x) return;
+    if (!confirm('「' + x.label + (x.range ? '（' + x.range + '）' : '') + '」を取り消しますか？' + (x.range ? '\n期間の休業は、期間全体が取り消されます。' : '') + '\n（記録は「取消」として残ります）')) return;
+    setLeaveLocal(dayEdit, '', x);
+    renderTimesheet(tsData);
+    closeModals(); toast('取り消しました（未保存）');
+  };
+  async function saveDay(clear) {
+    const kind = $('fDayKind').value;
+    if (!clear && kind && !$('fDayStart').value && !$('fDayEnd').value && !$('dayKindBox').classList.contains('hidden')) return saveDayLeave(kind);
+    const f = {
+      empId: tsData.emp.id, date: dayEdit.key, clear: !!clear, reason: $('fDayReason').value,
+      start: $('fDayStart').value, end: $('fDayEnd').value, endNext: $('fDayNext').checked,
+      brk: $('fDayBrk').value === '' ? null : Number($('fDayBrk').value),
+    };
+    if (!clear && !f.start) throw new Error('出勤時刻を入力してください');
+    setDayLocal(dayEdit, { clear: f.clear, reason: f.reason, start: f.start, end: f.end, endNext: f.endNext, brk: f.brk });
+    renderTimesheet(tsData);
+    closeModals(); toast((clear ? 'この日の勤務を取り消しました' : '修正しました') + '（未保存）');
+  }
+  $('saveDay').onclick = () => run($('saveDay'), () => saveDay(false));
+  $('clearDay').onclick = () => {
+    if (!confirm(dayEdit.date + ' の勤務を取り消しますか？\n（元の打刻はスプレッドシートに「修正前」として残ります）')) return;
+    run($('clearDay'), () => saveDay(true));
+  };
+  $('tsShow').onclick = () => run($('tsShow'), async () => { if (pendCount()) await flushTs(true); else await loadTimesheet(); });
+  // 勤怠表をダウンロード（「Original」フォルダの「勤怠表」をひな形に作成。Googleドライブには残さない）
+  async function downloadTs(fmt, btn) {
+    if (pendCount() && !(await flushTs(true))) return; // 未保存の修正を先に保存
+    if (!$('tsMonth').value || !tsEmpId) throw new Error('対象月と従業員を選んでください');
+    const r = await call('adminDownloadTimesheet', token, $('tsMonth').value, tsEmpId, fmt);
+    saveB64(r);
+    toast('「' + r.name + '」をダウンロードしました' + (r.template ? '' : '（ひな形が見つからないため標準の様式）'));
+  }
+  // ダウンロードしたデータ（base64）をファイルとして保存
+  function saveB64(r) {
+    const bin = atob(r.data), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
+    const a = document.createElement('a');
+    a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  // 従業員全員の出勤簿（Excel：1人1シート／PDF：1人1ページ）
+  async function downloadAllTs(fmt) {
+    if (pendCount() && !(await flushTs(true))) return; // 未保存の修正を先に保存
+    if (!$('tsMonth').value) throw new Error('対象月を選んでください');
+    const r = await call('adminDownloadAllTimesheets', token, $('tsMonth').value, fmt);
+    saveB64(r);
+    toast('「' + r.name + '」をダウンロードしました（' + r.count + '人分）' + (r.template ? '' : '（ひな形が見つからないため標準の様式）'));
+  }
+  $('tsAllXlsx').onclick = () => run($('tsAllXlsx'), () => downloadAllTs('xlsx'));
+  $('tsAllPdf').onclick = () => run($('tsAllPdf'), () => downloadAllTs('pdf'));
+  $('tsXlsx').onclick = () => run($('tsXlsx'), () => downloadTs('xlsx'));
+  $('tsPdf').onclick = () => run($('tsPdf'), () => downloadTs('pdf'));
+
+  /* ---------- 設定 ---------- */
+  // 打刻のルールなどは、変えるたびに画面に控え、ほかのページに切り替えたときに保存
+  function setForm() {
+    return {
+      outOfRange: $('setOut').value, maxAcc: $('setAcc').value, dupMin: $('setDup').value,
+      shotei: $('setShotei').value, holiday: $('setHoliday').value, weekStart: $('setWeekStart').value,
+      restRule: $('setRestRule').value, restBase: $('setRestBase').value, fiscalMonth: Number($('setFiscal').value),
+      pay: [...document.querySelectorAll('#payRows select')].map(x => ({ type: x.dataset.type, value: x.value })),
+      breaks: [...document.querySelectorAll('#breakRows .brk-row')].map(r => ({
+        key: r.dataset.key, min: Number(r.querySelector('.brk-min').value),
+      })),
+    };
+  }
+  function setQueue() {
+    const f = setForm();
+    const maxAcc = Number(f.maxAcc), dupMin = Number(f.dupMin), shotei = Number(f.shotei);
+    if (f.maxAcc === '' || isNaN(maxAcc) || maxAcc < 10 || maxAcc > 5000) throw new Error('GPS精度上限は10〜5000mで入力してください');
+    if (f.dupMin === '' || isNaN(dupMin) || dupMin < 0 || dupMin > 120) throw new Error('二重打刻防止は0〜120分で入力してください');
+    if (f.shotei === '' || isNaN(shotei) || shotei <= 0 || shotei > 8) throw new Error('所定労働時間は8時間以内で入力してください（法定労働時間は1日8時間）');
+    if (f.restRule === '4週4日' && !f.restBase) throw new Error('4週4日の起算日を入力してください');
+    gqSnapshot();
+    const st = data.settings;
+    Object.assign(st, { outOfRange: f.outOfRange, maxAcc: maxAcc, dupMin: dupMin, shotei: shotei, holiday: f.holiday, weekStart: f.weekStart,
+      restRule: f.restRule, restBase: f.restBase, fiscalMonth: f.fiscalMonth, pay: f.pay });
+    (st.breaks || []).forEach(b => { const x = f.breaks.find(y => y.key === b.key); if (x) b.min = x.min; });
+    gqPut('settings', 'adminSaveSettings', [f], '打刻のルール・勤怠表の計算などの設定');
+  }
+  $('setRules').addEventListener('change', e => {
+    if (e.target.closest('#saveSet')) return;
+    try { setQueue(); } catch (err) { toast(err.message, true); }
+  });
+  $('saveSet').onclick = () => run($('saveSet'), async () => {
+    setQueue();
+    await flushQ();
+  });
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    const i = $(b.dataset.copy); i.select();
+    try { document.execCommand('copy'); toast('コピーしました'); } catch (e) { toast('コピーできませんでした。手動で選択してコピーしてください', true); }
+  });
+  /* ---------- 従業員・有給休暇管理・設定の変更を控えておき、ページを切り替えたときにまとめて保存 ----------
+   * 1件ずつ保存・読み直しをせず、画面にだけ反映しておく。ほかのページへ移るとき（またはログアウト・「今すぐ保存」）に
+   * まとめてサーバーへ送り、最後に1回だけ読み直す。 */
+  let gq = [];        // [{ key, fn, args, label }]  key が同じものは新しい内容で置き換える
+  let gqSnap = null;  // 最初に控える前の画面のデータ（「変更を取り消す」で戻す）
+  let gqSeq = 0;
+  const gqHas = key => gq.find(o => o.key === key);
+  function gqSnapshot() {
+    if (!gqSnap) gqSnap = { data: JSON.parse(JSON.stringify(data)), lv: lvData ? JSON.parse(JSON.stringify(lvData)) : null, sh: shData ? JSON.parse(JSON.stringify(shData)) : null };
+  }
+  function gqPut(key, fn, args, label) {
+    const op = { key: key, fn: fn, args: args, label: label }, i = gq.findIndex(o => o.key === key);
+    if (i >= 0) gq[i] = op; else gq.push(op);
+    gqBar();
+  }
+  function gqDrop(key) {
+    gq = gq.filter(o => o.key !== key);
+    if (!gq.length) gqSnap = null;
+    gqBar();
+  }
+  function gqBar() {
+    document.querySelectorAll('.gpend').forEach(b => { b.classList.toggle('hidden', !gq.length); b.querySelector('.gpn').textContent = gq.length; });
+  }
+  async function flushQ() {
+    if (!gq.length) return true;
+    const ops = gq.map(o => ({ fn: o.fn, args: o.args, label: o.label }));
+    try {
+      const r = await call('adminSaveQueue', token, ops);
+      gq = []; gqSnap = null; gqBar();
+      tsData = null; lvData = null; clearViewCache(); // 勤怠表・有給は次に開いたときに読み直す
+      shPend = {}; shPat = null; // シフトは保存済み（開いているときは下で読み直す）
+      if (calRuEdit) { if (calData) calData.rules = calRuEdit; calRuEdit = null; } // 繰り返しも保存済み
+      if (calTyEdit) { if (calData) calData.types = calTyEdit; if (shData) shData.calTypes = calTyEdit; calTyEdit = null; } // 種類も保存済み
+      if (Object.keys(calPend).length && calData) { Object.keys(calPend).forEach(k => { if (calPend[k].del) delete calData.cal[k]; else calData.cal[k] = calPend[k]; }); } calPend = {}; // 会社カレンダーも保存済み
+      if (r.data) render(r.data);
+      if (r.errors.length) toast('保存できなかった変更があります：' + r.errors.map(x => (x.label ? x.label + '：' : '') + x.message).join('／'), true);
+      else toast(r.saved + '件の変更を保存しました');
+      return true;
+    } catch (e) {
+      toast('保存できませんでした：' + e.message, true);
+      return false;
+    }
+  }
+  document.addEventListener('click', e => {
+    const sv = e.target.closest('.gq-save'), ud = e.target.closest('.gq-undo');
+    if (sv) run(sv, async () => {
+      const lv = !$('tab-lv').classList.contains('hidden'), ts = !$('tab-ts').classList.contains('hidden'), sf = !$('tab-shift').classList.contains('hidden');
+      if (await flushQ()) { if (lv) await loadLeave(); if (ts && tsEmpId) await loadTimesheet(); if (sf) { if (shView === 'cal') calData = null; await loadShifts(); } }
+    });
+    if (ud) {
+      if (!gqSnap) return;
+      // 確認：1回目は「もう一度押すと取り消します」と表示し、5秒以内にもう一度押したら取り消す（ブラウザの確認画面は使わない）
+      if (!ud.dataset.armed) {
+        ud.dataset.armed = '1'; ud.dataset.label = ud.textContent; ud.textContent = 'もう一度押すと取り消します';
+        ud.classList.add('danger');
+        setTimeout(() => { if (ud.dataset.armed) { delete ud.dataset.armed; ud.textContent = ud.dataset.label; ud.classList.remove('danger'); } }, 5000);
+        return;
+      }
+      document.querySelectorAll('.gq-undo').forEach(b => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; b.classList.remove('danger'); } });
+      const sn = gqSnap; gq = []; gqSnap = null; gqBar();
+      clearViewCache(); // 控えを反映した表示が残らないように
+      render(sn.data);
+      if (sn.lv) renderLeave(sn.lv);
+      shPend = {}; shPat = null; calPend = {}; calTyEdit = null; calRuEdit = null; if (sn.sh) { shData = sn.sh; renderShifts(); } else if (calData) renderCal();
+      toast('変更を取り消しました');
+    }
+  });
+
+  /* ---------- シフト ----------
+   * 全体（従業員×日のマス）と個人（1人の1か月）で入れられる。変更は画面に控えておき、ほかのページに切り替えたときにまとめて保存する。 */
+  let shData = null, shYm = '', shView = 'all', shEmp = '', shPick = '', shPend = {}, shPat = null, shPaint = false;
+  let calData = null, calYear = 0, calPend = {}, calPick = '会社休日', calTyEdit = null, calRuEdit = null; // 会社カレンダー（calRuEdit：繰り返しの未保存の変更）（calTyEdit：種類の未保存の変更）
+  const CAL_TY_DEFAULT = [{ name: '法定休日', color: '#fecaca', off: true, fill: '' }, { name: '所定休日', color: '#ede9fe', off: true, fill: '' }, { name: '会社休日', color: '#fee2e2', off: true, fill: '' }, { name: '祝日', color: '#fca5a5', off: true, fill: '' }, { name: '行事', color: '#e0f2fe', off: false, fill: '' }];
+  const calTypes = () => calTyEdit || (calData && calData.types) || (shData && shData.calTypes) || CAL_TY_DEFAULT;
+  const calTypeOf = t => calTypes().find(x => x.name === t) || null;
+  // 会社カレンダーのその日（未保存の変更を優先）→ { t, name } か null
+  const CAL_NONE = '（なし）'; // 繰り返しをその日だけ外す印
+  const calRules = () => calRuEdit || (calData && calData.rules) || (shData && shData.calRules) || [];
+  const calRuleHit = k => { // その日に当たる繰り返し（なければ null）
+    const R = calRules(); if (!R.length) return null;
+    const y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)), d = Number(k.slice(8, 10));
+    const dow = new Date(y, m - 1, d).getDay(), nth = Math.ceil(d / 7), last = d + 7 > new Date(y, m, 0).getDate();
+    const x = R.find(x => Number(x.dow) === dow && (Number(x.nth) === 0 || Number(x.nth) === nth || (Number(x.nth) === -1 && last)));
+    return x ? { t: x.t, name: x.name || '', rule: true } : null;
+  };
+  // その日の登録そのまま（未保存の変更を優先。読み込んだ年だけ。それ以外は undefined）
+  const calRawGet = k => {
+    const p = calPend[k]; if (p) return p.del ? null : p;
+    if (calData && calData.year === Number(k.slice(0, 4))) return calData.cal[k] || null;
+    if (shData && shData.calRaw && shData.ym === k.slice(0, 7)) return shData.calRaw[k] || null; // シフト表の月の登録（繰り返しは下で重ねる）
+    return undefined;
+  };
+  const calGet = k => {
+    const raw = calRawGet(k);
+    if (raw === undefined) return (shData && shData.cal && shData.cal[k]) || null; // シフト表の月（サーバーで繰り返しも反映済み）
+    if (raw) return raw.t === CAL_NONE ? null : raw;
+    return calRuleHit(k);
+  };
+  const calOff = c => { const ty = c && calTypeOf(c.t); return !!(ty && ty.off); };
+  const shToday = () => { const d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); };
+  const shMin = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  function shWork(s) { // シフトの勤務時間（分）
+    if (!s || !s.s) return 0;
+    let a = shMin(s.s), b = shMin(s.e); if (a == null || b == null) return 0;
+    if (b <= a) b += 1440;
+    return Math.max(0, b - a - (Number(s.b) || 0));
+  }
+  // 法定休日の曜日は設定の値を使う（設定タブの「法定休日」で変える）
+  const shHolDow = () => String((data && data.settings && data.settings.holiday) || '日').charAt(0);
+  const shIsHol = d => !!d && d.dow === shHolDow();
+  // 表示用のシフト：空いている法定休日（設定の曜日）は「法定休日」パターンと同じ見た目で出す（保存はしない）
+  const SH_HOL_ = '法定休日';
+  const shShow = (id, d) => {
+    const s = shGet(id, d.key); if (s) return s;
+    if (shIsHol(d)) return { p: SH_HOL_, s: '', e: '', b: '', memo: '', auto: true };
+    const c = calGet(d.key); // 会社カレンダーの会社休日・祝日も休みとして表示（保存はしない）
+    return calOff(c) ? { p: c.t, s: '', e: '', b: '', memo: c.name || '', auto: true, cal: c } : null;
+  };
+  // 日付・曜日の下に出す名前：祝日の名前だけ（法定休日・所定休日・会社休日・行事などは出さない）
+  // 会社カレンダーに祝日を登録していなくても、国民の祝日なら祝日名を出す
+  const shJpHol = {};
+  const shHeadName = (c, k) => {
+    if (c && c.t === '祝日') return c.name || '祝日';
+    if (!k) return '';
+    const y = Number(k.slice(0, 4));
+    return (shJpHol[y] = shJpHol[y] || jpHolidays(y))[k] || '';
+  };
+  const shPatOf = name => (shData ? shData.patterns.find(p => p.name === name) : null);
+  const shGet = (id, k) => { const p = shPend[id + '|' + k]; if (p) return p.del ? null : p; return ((shData && shData.shifts[id]) || {})[k] || null; };
+  function shSet(id, k, v) { // v = { p, s, e, b, memo } か null（消す）
+    if (!shData) return;
+    gqSnapshot();
+    const cur = ((shData.shifts[id]) || {})[k] || null;
+    const same = (a, b) => (!a && !b) || (a && b && a.p === b.p && a.s === b.s && a.e === b.e && String(a.b) === String(b.b) && (a.memo || '') === (b.memo || ''));
+    if (same(cur, v)) delete shPend[id + '|' + k]; else shPend[id + '|' + k] = v ? Object.assign({}, v) : { del: true };
+    shQueue();
+  }
+  function shQueue() {
+    const list = Object.keys(shPend).map(key => { const [id, k] = key.split('|'), v = shPend[key]; return v.del ? { empId: id, date: k, p: '', s: '', e: '', b: '', memo: '' } : Object.assign({ empId: id, date: k }, v); });
+    if (list.length) gqPut('shift:' + shYm, 'adminSaveShifts', [shYm, list], 'シフト（' + shYm.replace('-', '年') + '月・' + list.length + 'マス）');
+    else gqDrop('shift:' + shYm);
+  }
+  async function loadShifts() {
+    if (!shYm) shYm = shToday();
+    $('shYmLbl').textContent = shYm.replace('-', '年').replace(/年0?/, '年') + '月';
+    if (!viewCache['sh:' + shYm]) $('shGrid').innerHTML = '<tr><td class="empty" style="padding:20px">読み込み中…</td></tr>';
+    // 前回と同じ月なら控えをすぐ表示し、サーバーには変更があったかだけを確かめる
+    await loadView('sh', 'sh:' + shYm, 'adminGetShifts', [token, shYm], d => {
+      shData = d; shPend = {};
+      if (!shPick && shData.patterns.length) shPick = shData.patterns[0].name;
+      renderShifts();
+    });
+  }
+  function renderShifts() {
+    if (!shData) return;
+    $('shAllWrap').classList.toggle('hidden', shView !== 'all');
+    $('shOneWrap').classList.toggle('hidden', shView !== 'one');
+    $('shCalWrap').classList.toggle('hidden', shView !== 'cal');
+    $('shPatWrap').classList.toggle('hidden', shView === 'cal');
+    $('shPdf').classList.toggle('hidden', shView === 'cal');
+    $('shPrev').parentNode.classList.toggle('hidden', shView === 'cal');
+    document.querySelectorAll('#shSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === shView));
+    renderShPal();
+    renderShFix();
+    if (shView === 'cal') { if (!calYear) calYear = Number(shYm.slice(0, 4)); if (!calData || calData.year !== calYear) run(null, loadCal); else renderCal(); }
+    else if (shView === 'all') renderShGrid(); else renderShOne();
+    if (!shPat) renderShPat();
+  }
+  // この月のシフトの「未確定／確定」（確定したら日時を表示）
+  function renderShFix() {
+    const at = (shData && shData.fixAt) || '';
+    $('shFix').classList.toggle('hidden', shView === 'cal');
+    $('shFix').innerHTML =
+      '<button type="button" data-fix="0" class="un' + (at ? '' : ' on') + '">未確定<small>' + (at ? '押すと未確定に戻します' : 'まだ確定していません') + '</small></button>' +
+      '<button type="button" data-fix="1" class="ok' + (at ? ' on' : '') + '">確定<small>' + (at ? esc(at) + ' に確定' : '押すと確定します') + '</small></button>';
+  }
+  $('shFix').onclick = e => {
+    const b = e.target.closest('[data-fix]'); if (!b || !shData) return;
+    const want = b.dataset.fix === '1', at = shData.fixAt || '';
+    if (want === !!at) { if (at) toast('この月は ' + at + ' に確定済みです'); return; }
+    run(b, async () => {
+      const had = gq.length;
+      if (!(await flushQ())) return; // 未保存のシフトがあれば先に保存してから確定する
+      const r = await call('adminSetShiftFixed', token, shYm, want);
+      if (had) await loadShifts(); else { shData.fixAt = r.at; renderShFix(); }
+      toast(shYm.replace('-', '年').replace(/年0?/, '年') + '月のシフトを' + (want ? '確定しました（' + r.at + '）' : '未確定に戻しました'));
+    });
+  };
+  function renderShPal() {
+    const pats = shData.patterns;
+    $('shPal').innerHTML = pats.map(p => '<button type="button" data-pick="' + esc(p.name) + '" class="' + (shPick === p.name ? 'on' : '') + '" style="' + esc(shFillCss(p.color, p.fill)) + '">' + esc(p.name) +
+        '<small>' + (p.start ? esc(p.start + '-' + p.end) : '休み') + '</small></button>').join('') +
+      '<button type="button" data-pick="__custom" class="' + (shPick === '__custom' ? 'on' : '') + '" style="background:#fff;border-color:' + (shPick === '__custom' ? '#0f172a' : 'var(--line)') + '">時刻を指定<small>パターンなし</small></button>' +
+      '<span class="cust' + (shPick === '__custom' ? '' : ' hidden') + '"><input type="time" id="shCs" value="09:00">〜<input type="time" id="shCe" value="18:00"></span>' +
+      '<button type="button" data-pick="__clear" class="' + (shPick === '__clear' ? 'on' : '') + '" style="background:#fff;border-color:' + (shPick === '__clear' ? '#0f172a' : 'var(--line)') + '">消す<small>空にする</small></button>';
+  }
+  function shLabel(s) {
+    if (!s) return '';
+    const p = shPatOf(s.p);
+    const custom = !p || p.start !== s.s || p.end !== s.e;
+    return esc(s.p || (s.s ? '' : '休')) + (s.s && custom ? '<small>' + esc(s.s) + '<br>' + esc(s.e) + '</small>' : '');
+  }
+  // その日の休暇（承認済み・申請中）の目印
+  const shLv = (id, k) => (((shData && shData.leave) || {})[id] || {})[k] || [];
+  const shLvHtml = (id, k, full) => shLv(id, k).map(x => '<span class="lvb' + (x.st === 'wait' ? ' wait' : '') + '">' + esc(x.st === 'wait' && !full ? '申請中' : x.label) + '</span>').join('');
+  const shLvText = (id, k) => shLv(id, k).map(x => x.label).join('・');
+  // 模様（斜線など）：色の上に線や点を重ねる
+  const SH_FILLS = ['', '斜線', '逆斜線', '格子', 'ドット', '横線', '縦線'];
+  const SH_LINE = 'rgba(15,23,42,.13)'; // 模様の線・点（薄め）
+  const shFillImg = f => {
+    const st = (deg) => 'repeating-linear-gradient(' + deg + 'deg,' + SH_LINE + ' 0 1.5px,transparent 1.5px 6px)';
+    return f === '斜線' ? st(45) : f === '逆斜線' ? st(-45) : f === '格子' ? st(45) + ',' + st(-45) : f === '横線' ? st(0) : f === '縦線' ? st(90)
+      : f === 'ドット' ? 'radial-gradient(' + SH_LINE + ' 1.3px,transparent 1.6px)' : '';
+  };
+  const shFillCss = (color, f) => 'background-color:' + color + ';' + (shFillImg(f) ? 'background-image:' + shFillImg(f) + ';' + (f === 'ドット' ? 'background-size:6px 6px;' : '') : '');
+  const shFill = s => { if (!s) return ''; const p = shPatOf(s.p); if (p) return p.fill || ''; const ct = s.cal ? calTypeOf(s.cal.t) : null; return ct ? ct.fill || '' : ''; };
+  const shStyle = s => s ? shFillCss(shColor(s), shFill(s)) : '';
+  const shColor = s => { if (!s) return ''; const p = shPatOf(s.p); const ct = !p && s.cal ? calTypeOf(s.cal.t) : null; return p ? p.color : (s.s ? '#e0e7ff' : ct ? ct.color : s.cal ? '#fee2e2' : '#f1f5f9'); };
+  function renderShGrid() {
+    const D = shData.days, E = shData.employees;
+    let h = '<thead><tr><th class="nm">従業員</th><th class="sd">日数</th><th class="st">時間</th>' + D.map(d => { const c = calGet(d.key); return '<th class="dc' + (shIsHol(d) || calOff(c) || d.dow === '日' ? ' hol' : d.dow === '土' ? ' sat' : '') + '"' + (c ? ' title="' + esc(c.t + (c.name ? '：' + c.name : '')) + '"' : '') + '>' + d.d + '<small>' + d.dow + '</small>' + (shHeadName(c, d.key) ? '<small class="cn">' + esc(shHeadName(c, d.key)) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    const cnt = D.map(() => 0);
+    E.forEach(e => {
+      let days = 0, min = 0;
+      D.forEach((d, i) => { const s = shGet(e.id, d.key); if (s && s.s) { days++; min += shWork(s); cnt[i]++; } });
+      h += '<tr><td class="nm" title="' + esc(e.name) + '">' + esc(e.name) + '<small>' + esc(e.id) + '</small></td><td class="sum sd">' + days + '日</td><td class="sum st">' + (hmm(min) || '0:00') + '</td>' + D.map((d, i) => {
+        const s = shGet(e.id, d.key), pend = (e.id + '|' + d.key) in shPend;
+        const v = shShow(e.id, d); // 空いている法定休日は「法定休日」パターンと同じ見た目
+        const off = !v && String(e.offDays || '').indexOf(d.dow) >= 0;
+        return '<td class="c' + (off ? ' off' : '') + (pend ? ' pend' : '') + '" data-e="' + esc(e.id) + '" data-k="' + d.key + '" style="' + esc(shStyle(v)) + '" title="' + esc(e.name + ' ' + d.d + '日（' + d.dow + '）' + (v ? '：' + (v.p || '') + ' ' + (v.s ? v.s + '-' + v.e : '休み') + (v.memo ? '（' + v.memo + '）' : '') : '') + (shLvText(e.id, d.key) ? '／' + shLvText(e.id, d.key) : '')) + '">' + shLabel(v) + shLvHtml(e.id, d.key) + '</td>';
+      }).join('') + '</tr>';
+    });
+    if (!E.length) h += '<tr><td class="empty" colspan="' + (D.length + 3) + '" style="padding:20px">従業員が登録されていません</td></tr>';
+    h += '</tbody><tfoot><tr><td class="nm">出勤人数</td><td class="sd"></td><td class="st"></td>' + cnt.map(c => '<td>' + (c || '') + '</td>').join('') + '</tr></tfoot>';
+    $('shGrid').innerHTML = h;
+  }
+  function shPaintCell(td) {
+    if (!td || !td.dataset.e) return;
+    let v = null;
+    if (shPick === '__custom') {
+      const s = $('shCs').value, e = $('shCe').value;
+      if (!s || !e) { toast('開始と終了を入れてください', true); return; }
+      v = { p: '', s: s, e: e, b: '', memo: '' }; // 時刻を指定したときは休憩を入れない
+    } else if (shPick !== '__clear') {
+      const p = shPatOf(shPick); if (!p) return;
+      v = { p: p.name, s: p.start, e: p.end, b: p.start ? (p.brk === '' ? 0 : p.brk) : '', memo: '' };
+    }
+    const old = shGet(td.dataset.e, td.dataset.k);
+    if (v && old && old.memo) v.memo = old.memo;
+    shSet(td.dataset.e, td.dataset.k, v);
+    const hd = shData.days.find(x => x.key === td.dataset.k);
+    const s = shShow(td.dataset.e, hd);
+    td.innerHTML = shLabel(s) + shLvHtml(td.dataset.e, td.dataset.k); td.setAttribute('style', shStyle(s));
+    td.classList.toggle('pend', (td.dataset.e + '|' + td.dataset.k) in shPend);
+  }
+  $('shGrid').addEventListener('mousedown', e => { const td = e.target.closest('td.c'); if (!td) return; e.preventDefault(); shPaint = true; shPaintCell(td); });
+  $('shGrid').addEventListener('mouseover', e => { if (shPaint) shPaintCell(e.target.closest('td.c')); });
+  document.addEventListener('mouseup', () => { if (shPaint) { shPaint = false; renderShGrid(); } });
+  $('shPal').onclick = e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    shPick = b.dataset.pick; renderShPal();
+  };
+  function renderShOne() {
+    const E = shData.employees;
+    if (!E.some(e => e.id === shEmp)) shEmp = E.length ? E[0].id : '';
+    $('shEmpTabs').innerHTML = E.length ? E.map(e => '<button type="button" class="emp-tab' + (e.id === shEmp ? ' on' : '') + '" data-id="' + esc(e.id) + '"><span class="no">' + esc(e.id) + '</span><span class="nm">' + esc(e.name) + '</span></button>').join('')
+      : '<div class="help" style="padding:8px">従業員が登録されていません</div>';
+    if (!shEmp) { $('shOne').innerHTML = ''; $('shOneStats').innerHTML = ''; return; }
+    const emp = E.find(e => e.id === shEmp);
+    const opts = cur => '<option value="">—</option>' + shData.patterns.map(p => '<option value="' + esc(p.name) + '"' + (cur === p.name ? ' selected' : '') + '>' + esc(p.name) + (p.start ? '（' + p.start + '-' + p.end + '）' : '（休み）') + '</option>').join('') +
+      '<option value="__custom"' + (cur === '__custom' ? ' selected' : '') + '>時刻を指定</option>';
+    let days = 0, min = 0, rest = 0;
+    const rows = shData.days.map(d => {
+      const s = shGet(shEmp, d.key), pend = (shEmp + '|' + d.key) in shPend;
+      if (s && s.s) { days++; min += shWork(s); } else if (s) rest++;
+      const sel = s ? (s.p && shPatOf(s.p) ? s.p : s.s ? '__custom' : '') : '';
+      const cc = calGet(d.key);
+      const offHint = [!s && shIsHol(d) ? '法定休日' : !s && calOff(cc) ? cc.t + (cc.name && cc.name !== cc.t ? '（' + cc.name + '）' : '') : !s && String(emp.offDays || '').indexOf(d.dow) >= 0 ? '所定休日' : '', cc && !calOff(cc) ? cc.t + (cc.name ? '：' + cc.name : '') : ''].filter(Boolean).join('／');
+      return '<tr class="' + (pend ? 'pend' : shIsHol(d) || calOff(cc) ? 'hol' : d.dow === '土' ? 'sat' : '') + '" data-k="' + d.key + '"><td>' + Number(d.key.slice(5, 7)) + '/' + d.d + '</td><td>' + d.dow + '</td>' +
+        '<td><select class="pt">' + opts(sel) + '</select>' + (offHint ? ' <span class="help">' + offHint + '</span>' : '') + '</td>' +
+        '<td><input type="time" class="s" value="' + esc(s ? s.s : '') + '"' + (s && s.s ? '' : ' disabled') + '></td>' +
+        '<td><input type="time" class="e" value="' + esc(s ? s.e : '') + '"' + (s && s.s ? '' : ' disabled') + '></td>' +
+        (s && s.s && !s.p ? '<td class="help">—</td>' : '<td><input type="number" class="brk" min="0" max="600" value="' + esc(s && s.s ? s.b : '') + '"' + (s && s.s ? '' : ' disabled') + '></td>') +
+        '<td>' + (s && s.s ? hmm(shWork(s)) : '') + '</td><td>' + shLvHtml(shEmp, d.key, true) + '</td>' +
+        '<td><input class="memo" maxlength="100" placeholder="メモ" value="' + esc(s ? s.memo || '' : '') + '"' + (s ? '' : ' disabled') + '></td></tr>';
+    }).join('');
+    $('shOne').innerHTML = '<thead><tr><th>日付</th><th>曜</th><th>パターン</th><th>開始</th><th>終了</th><th>休憩（分）</th><th>勤務時間</th><th>休暇</th><th>メモ</th></tr></thead><tbody>' + rows + '</tbody>';
+    $('shOneStats').innerHTML = ['シフトの日数', days + '日', '勤務時間（予定）', hmm(min) || '0:00', '休み（シフト）', rest + '日'].reduce((a, v, i, x) => i % 2 ? a : a + '<div class="stat"><div class="k">' + v + '</div><div class="v">' + x[i + 1] + '</div></div>', '');
+  }
+  $('shEmpTabs').onclick = e => { const b = e.target.closest('.emp-tab'); if (!b) return; shEmp = b.dataset.id; renderShOne(); };
+  $('shOne').addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-k]'); if (!tr) return;
+    const k = tr.dataset.k, q = c => tr.querySelector(c);
+    const old = shGet(shEmp, k);
+    let v;
+    if (e.target.classList.contains('pt')) {
+      const pv = q('.pt').value;
+      if (!pv) v = null;
+      else if (pv === '__custom') v = { p: '', s: (old && old.s) || '09:00', e: (old && old.e) || '18:00', b: '', memo: old ? old.memo || '' : '' };
+      else { const p = shPatOf(pv); v = { p: p.name, s: p.start, e: p.end, b: p.start ? (p.brk === '' ? 0 : p.brk) : '', memo: old ? old.memo || '' : '' }; }
+    } else {
+      if (!old) return;
+      const s = q('.s').value, en = q('.e').value;
+      if (old.s && (!s || !en)) { toast('開始と終了を入れてください', true); renderShOne(); return; }
+      v = Object.assign({}, old, { s: old.s ? s : '', e: old.s ? en : '', b: old.s && old.p ? (q('.brk').value === '' ? 0 : Number(q('.brk').value)) : '', memo: q('.memo').value });
+      const p = shPatOf(v.p); if (p && (p.start !== v.s || p.end !== v.e)) { v.p = ''; v.b = ''; } // パターンと時刻が変わったら「時刻を指定」に（休憩なし）
+    }
+    shSet(shEmp, k, v);
+    renderShOne();
+  });
+  // 従業員全員のシフト表をPDFに（画面の表と同じ内容：未保存の変更も含む）
+  function shPdfData() {
+    const D = shData.days, E = shData.employees, cnt = D.map(() => 0);
+    const rows = E.map(e => {
+      let days = 0, min = 0;
+      const cells = D.map((d, i) => {
+        const s = shShow(e.id, d);
+        if (s && s.s) { days++; min += shWork(s); cnt[i]++; }
+        const p = s && shPatOf(s.p), custom = s && s.s && (!p || p.start !== s.s || p.end !== s.e);
+        const txt = s ? (s.p || (s.s ? '' : '休')) + (custom ? (s.p ? '\n' : '') + s.s + '\n' + s.e : '') : '';
+        const lv = shLv(e.id, d.key).map(x => x.label.replace(/^有給申請中/, '申請中')).join('\n');
+        const off = !s && String(e.offDays || '').indexOf(d.dow) >= 0;
+        return { v: [txt, lv].filter(Boolean).join('\n'), bg: s ? shColor(s) : off ? '#f1f5f9' : '#ffffff', fc: shLv(e.id, d.key).some(x => x.st === 'wait') && !s ? '#b45309' : '#0f172a' };
+      });
+      return { v: [e.name, days + '日', hmm(min) || '0:00'].concat(cells.map(c => c.v)), bg: ['#ffffff', '#f8fafc', '#f8fafc'].concat(cells.map(c => c.bg)), fc: ['#0f172a', '#0f172a', '#0f172a'].concat(cells.map(c => c.fc)) };
+    });
+    return {
+      title: 'シフト表　' + ymText(shYm),
+      head: ['従業員', '日数', '時間'].concat(D.map(d => d.d + '\n' + d.dow)),
+      headColor: ['#0f172a', '#0f172a', '#0f172a'].concat(D.map(d => shIsHol(d) || calOff(calGet(d.key)) || d.dow === '日' ? '#dc2626' : d.dow === '土' ? '#2563eb' : '#0f172a')),
+      rows: rows,
+      foot: ['出勤人数', '', ''].concat(cnt.map(c => c ? String(c) : '')),
+      // 下に並べるシフトパターンの勤務時間
+      pats: shData.patterns.map(p => ({ name: p.name, color: p.color,
+        time: p.start ? p.start + '〜' + p.end + '（' + (Number(p.brk) ? '休憩' + p.brk + '分・' : '') + '実働' + (hmm(shWork({ s: p.start, e: p.end, b: p.brk })) || '0:00') + '）' : '休み' })),
+    };
+  }
+  $('shPdf').onclick = () => run($('shPdf'), async () => {
+    if (!shData) throw new Error('シフトを読み込んでから押してください');
+    if (!shData.employees.length) throw new Error('従業員が登録されていません');
+    const r = await call('adminShiftPdf', token, shYm, shPdfData());
+    saveB64(r);
+    toast('「' + r.name + '」をダウンロードしました（' + r.count + '人分）');
+  });
+  $('shSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; shView = b.dataset.v; renderShifts(); };
+  async function shMove(n) {
+    if (!(await flushQ())) return;
+    const y = Number(shYm.slice(0, 4)), m = Number(shYm.slice(5, 7)) - 1 + n, d = new Date(y, m, 1);
+    shYm = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+    run(null, loadShifts);
+  }
+  /* ---------- 会社カレンダー（1年分） ---------- */
+  const pad2 = n => ('0' + n).slice(-2);
+  const calKey = (y, m, d) => y + '-' + pad2(m) + '-' + pad2(d);
+  // 日本の祝日（振替休日・国民の休日を含む。2020年以降の決まりで計算）→ { 'yyyy-MM-dd': 名前 }
+  function jpHolidays(y) {
+    const H = {}, add = (m, d, n) => { H[calKey(y, m, d)] = n; };
+    const nthMon = (m, n) => { const f = new Date(y, m - 1, 1).getDay(); return ((1 - f + 7) % 7) + 1 + 7 * (n - 1); };
+    const eq = base => Math.floor(base + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+    add(1, 1, '元日'); add(1, nthMon(1, 2), '成人の日'); add(2, 11, '建国記念の日'); if (y >= 2020) add(2, 23, '天皇誕生日');
+    add(3, eq(20.8431), '春分の日'); add(4, 29, '昭和の日'); add(5, 3, '憲法記念日'); add(5, 4, 'みどりの日'); add(5, 5, 'こどもの日');
+    if (y === 2020) { add(7, 23, '海の日'); add(7, 24, 'スポーツの日'); add(8, 10, '山の日'); }
+    else if (y === 2021) { add(7, 22, '海の日'); add(7, 23, 'スポーツの日'); add(8, 8, '山の日'); }
+    else { add(7, nthMon(7, 3), '海の日'); add(8, 11, '山の日'); add(10, nthMon(10, 2), y >= 2020 ? 'スポーツの日' : '体育の日'); }
+    add(9, nthMon(9, 3), '敬老の日'); add(9, eq(23.2488), '秋分の日'); add(11, 3, '文化の日'); add(11, 23, '勤労感謝の日');
+    const keyOf = dt => calKey(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+    // 国民の休日（祝日にはさまれた平日）
+    for (let dt = new Date(y, 0, 2); dt.getFullYear() === y; dt.setDate(dt.getDate() + 1)) {
+      const k = keyOf(dt), pv = new Date(dt), nx = new Date(dt); pv.setDate(pv.getDate() - 1); nx.setDate(nx.getDate() + 1);
+      if (!H[k] && dt.getDay() !== 0 && H[keyOf(pv)] && H[keyOf(nx)]) H[k] = '国民の休日';
+    }
+    // 振替休日（日曜の祝日の次の、祝日でない日）
+    Object.keys(H).sort().forEach(k => {
+      const dt = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)));
+      if (dt.getDay() !== 0 || H[k] === '振替休日') return;
+      do { dt.setDate(dt.getDate() + 1); } while (H[keyOf(dt)]);
+      if (dt.getFullYear() === y) H[keyOf(dt)] = '振替休日';
+    });
+    return H;
+  }
+  async function loadCal() {
+    if (!calYear) calYear = Number((shYm || shToday()).slice(0, 4));
+    $('calYearLbl').textContent = calYear + '年';
+    if (!viewCache['cal:' + calYear]) $('calYear').innerHTML = '<div class="help" style="padding:20px">読み込み中…</div>';
+    await loadView('cal', 'cal:' + calYear, 'adminGetCalendar', [token, calYear], d => { calData = d; calPend = {}; renderCal(); });
+  }
+  function calQueue() {
+    const list = Object.keys(calPend).map(k => calPend[k].del ? { date: k, t: '', name: '' } : { date: k, t: calPend[k].t, name: calPend[k].name || '' });
+    if (list.length) gqPut('cal:' + calYear, 'adminSaveCalendar', [calYear, list], '会社カレンダー（' + calYear + '年・' + list.length + '日）');
+    else gqDrop('cal:' + calYear);
+  }
+  function calSet(k, v) { // v = { t, name } か null（消す）
+    gqSnapshot();
+    const cur = (calData && calData.cal[k]) || null, hit = calRuleHit(k);
+    // 登録する中身：消す→繰り返しの日なら「（なし）」／繰り返しと同じ→登録なし
+    let want = v ? { t: v.t, name: v.name || '' } : null;
+    if (!want && hit) want = { t: CAL_NONE, name: '' };
+    else if (want && hit && hit.t === want.t && (hit.name || '') === want.name) want = null;
+    const same = (!cur && !want) || (cur && want && cur.t === want.t && (cur.name || '') === want.name);
+    if (same) delete calPend[k]; else calPend[k] = want || { del: true };
+    calQueue();
+  }
+  function renderCal() {
+    $('calYearLbl').textContent = calYear + '年';
+    if (calPick !== '__clear' && !calTypeOf(calPick)) calPick = (calTypes()[0] || {}).name || '__clear';
+    $('calPal').innerHTML = calTypes().map(x => '<button type="button" data-ct="' + esc(x.name) + '" class="' + (calPick === x.name ? 'on' : '') + '" style="' + esc(shFillCss(x.color, x.fill)) + '" title="' + (x.off ? '休みの日' : '休みではない（メモ）') + '">' + esc(x.name) + '</button>').join('') +
+      '<button type="button" data-ct="__clear" class="' + (calPick === '__clear' ? 'on' : '') + '" style="background:#fff;border-color:' + (calPick === '__clear' ? '#0f172a' : 'var(--line)') + '">消す</button>';
+    const hd = shHolDow(), today = new Date(), tk = calKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    let h = '';
+    for (let m = 1; m <= 12; m++) {
+      const f = new Date(calYear, m - 1, 1).getDay(), last = new Date(calYear, m, 0).getDate();
+      let cells = '';
+      for (let i = 0; i < f; i++) cells += '<td class="x"></td>';
+      for (let d = 1; d <= last; d++) {
+        const k = calKey(calYear, m, d), dow = (f + d - 1) % 7, c = calGet(k), ty = c && calTypeOf(c.t);
+        cells += '<td data-k="' + k + '" class="' + [dow === 0 ? 'sun' : dow === 6 ? 'sat' : '', '日月火水木金土'[dow] === hd || (ty && ty.off) ? 'lh' : '', k in calPend ? 'pend' : '', k === tk ? 'today' : ''].filter(Boolean).join(' ') + '"' +
+          (c ? ' style="' + esc(shFillCss(ty ? ty.color : '#e2e8f0', ty ? ty.fill : '')) + '"' : '') +
+          ' title="' + esc(m + '/' + d + (c ? '　' + c.t + (c.name ? '：' + c.name : '') + (c.rule ? '（繰り返し）' : '') : '') + ('日月火水木金土'[dow] === hd ? '　（法定休日）' : '')) + '"><span class="n">' + d + '</span>' + (c ? '<span class="t">' + esc(c.name || c.t) + '</span>' : '') + '</td>';
+        if ((f + d) % 7 === 0 && d < last) cells += '</tr><tr>';
+      }
+      h += '<div class="cal-m"><h4>' + m + '月</h4><table><thead><tr>' + '日月火水木金土'.split('').map(w => '<th>' + w + '</th>').join('') + '</tr></thead><tbody><tr>' + cells + '</tr></tbody></table></div>';
+    }
+    $('calYear').innerHTML = h;
+    const keys = {}; Object.keys((calData && calData.cal) || {}).forEach(k => { keys[k] = 1; }); Object.keys(calPend).forEach(k => { if (k.slice(0, 4) === String(calYear)) keys[k] = 1; });
+    const list = Object.keys(keys).sort().map(k => [k, calRawGet(k)]).filter(x => x[1]).map(([k, c]) => [k, c.t === CAL_NONE ? { t: '（繰り返しを外した日）', name: '' } : c]);
+    let nOff = 0, nAll = 0;
+    for (let m = 1; m <= 12; m++) for (let d = 1; d <= new Date(calYear, m, 0).getDate(); d++) { const c = calGet(calKey(calYear, m, d)); if (c) { nAll++; if (calOff(c)) nOff++; } }
+    $('calList').innerHTML = '<thead><tr><th colspan="5">' + calYear + '年：入っている日 ' + nAll + '日（うち休み ' + nOff + '日）。下は日ごとの登録 ' + list.length + '件（繰り返しの分は除く）</th></tr></thead><tbody>' +
+      (list.map(([k, c]) => '<tr' + (k in calPend ? ' style="background:#fffbeb"' : '') + '><td>' + Number(k.slice(5, 7)) + '/' + Number(k.slice(8, 10)) + '</td><td>' + '日月火水木金土'[new Date(calYear, Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10))).getDay()] + '</td><td>' + esc(c.t) + '</td><td>' + esc(c.name || '') + '</td><td><button type="button" class="btn" data-cdel="' + k + '" style="padding:2px 10px">消す</button></td></tr>').join('') ||
+      '<tr><td colspan="5" class="help">登録はまだありません。「祝日を自動入力」で祝日を入れられます。</td></tr>') + '</tbody>';
+    renderCalTy();
+    renderCalRu();
+  }
+  // 繰り返し（毎年）
+  const ruText = x => (Number(x.nth) === 0 ? '毎週' : Number(x.nth) === -1 ? '最終' : '第' + x.nth) + '日月火水木金土'[Number(x.dow)] + '曜日';
+  function renderCalRu() {
+    const R = calRules();
+    $('calRuList').innerHTML = R.map((x, i) => '<tr><td><b>' + ruText(x) + '</b></td><td>→</td><td><span style="display:inline-block;padding:2px 10px;border-radius:6px;' + esc(shFillCss((calTypeOf(x.t) || {}).color || '#e2e8f0', (calTypeOf(x.t) || {}).fill || '')) + '">' + esc(x.t) + '</span></td><td>' + esc(x.name || '') + '</td><td><button type="button" class="btn" data-rdel="' + i + '" style="padding:2px 10px">消す</button></td></tr>').join('') ||
+      '<tr><td class="help">繰り返しはまだありません</td></tr>';
+    const cur = $('calRuT').value;
+    $('calRuT').innerHTML = calTypes().map(x => '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>').join('');
+    if (cur && calTypeOf(cur)) $('calRuT').value = cur;
+  }
+  function calRuSave(list) {
+    gqSnapshot();
+    calRuEdit = list;
+    gqPut('calRules', 'adminSaveCalendarRules', [list], '会社カレンダーの繰り返し（' + list.length + '件）');
+    renderCal();
+  }
+  $('calRuAdd').onclick = () => {
+    const x = { t: $('calRuT').value, nth: Number($('calRuN').value), dow: Number($('calRuD').value), name: $('calRuName').value.trim() };
+    if (!x.t) { toast('種類を選んでください', true); return; }
+    const R = calRules().filter(y => !(Number(y.nth) === x.nth && Number(y.dow) === x.dow)); // 同じ週・曜日は置きかえ
+    R.push(x); calRuSave(R);
+    toast(ruText(x) + 'を「' + x.t + '」にしました（ほかのページに切り替えると保存します）');
+  };
+  $('calRuList').addEventListener('click', e => { const b = e.target.closest('[data-rdel]'); if (!b) return; const R = calRules().slice(); R.splice(Number(b.dataset.rdel), 1); calRuSave(R); });
+  // 種類（パターン）の設定
+  function renderCalTy() {
+    const L = calTypes();
+    $('calTyList').innerHTML = L.map((x, i) => '<tr data-i="' + i + '"><td><button type="button" class="btn" data-tmv="' + i + ':-1" style="padding:2px 8px"' + (i ? '' : ' disabled') + '>▲</button> <button type="button" class="btn" data-tmv="' + i + ':1" style="padding:2px 8px"' + (i < L.length - 1 ? '' : ' disabled') + '>▼</button></td>' +
+      '<td><input class="nm" maxlength="10" value="' + esc(x.name) + '"></td><td><input type="color" class="cl" value="' + esc(x.color) + '"></td>' +
+      '<td><label style="white-space:nowrap"><input type="checkbox" class="of"' + (x.off ? ' checked' : '') + '> 休み</label></td>' +
+      '<td><select class="fl">' + SH_FILLS.map(f => '<option value="' + f + '"' + ((x.fill || '') === f ? ' selected' : '') + '>' + (f || 'なし（色だけ）') + '</option>').join('') + '</select><span class="fsw" style="display:inline-block;width:28px;height:20px;border-radius:4px;border:1px solid #cbd5e1;vertical-align:middle;margin-left:6px;' + esc(shFillCss(x.color, x.fill)) + '"></span></td>' +
+      '<td><button type="button" class="btn" data-tdel="' + i + '">削除</button></td></tr>').join('');
+  }
+  function calTySave(list) {
+    gqSnapshot();
+    calTyEdit = list;
+    gqPut('calTypes', 'adminSaveCalendarTypes', [list], '会社カレンダーの種類（' + list.length + '件）');
+    renderCal();
+  }
+  const calTyRead = () => Array.from(document.querySelectorAll('#calTyList tr[data-i]')).map(tr => ({ name: tr.querySelector('.nm').value.trim(), color: tr.querySelector('.cl').value, off: tr.querySelector('.of').checked, fill: tr.querySelector('.fl').value }));
+  $('calTyList').addEventListener('change', e => {
+    const list = calTyRead();
+    const names = list.map(x => x.name);
+    if (names.some(n => !n)) { toast('種類の名前を入れてください', true); return; }
+    if (new Set(names).size !== names.length) { toast('種類の名前が重なっています', true); return; }
+    // 名前を変えたときは、その種類で登録してある日も新しい名前にする（この年の画面に出ている分）
+    const old = calTypes();
+    list.forEach((x, i) => { const o = old[i]; if (o && o.name !== x.name) { Object.keys(Object.assign({}, (calData && calData.cal) || {}, calPend)).forEach(k => { const c = calGet(k); if (c && c.t === o.name) calSet(k, { t: x.name, name: c.name }); }); if (calPick === o.name) calPick = x.name; if (calRules().some(y => y.t === o.name)) { calRuEdit = calRules().map(y => y.t === o.name ? Object.assign({}, y, { t: x.name }) : y); gqPut('calRules', 'adminSaveCalendarRules', [calRuEdit], '会社カレンダーの繰り返し（' + calRuEdit.length + '件）'); } } });
+    calTySave(list);
+  });
+  $('calTyList').addEventListener('click', e => {
+    const mv = e.target.closest('[data-tmv]'), del = e.target.closest('[data-tdel]');
+    if (mv) { const [i, d] = mv.dataset.tmv.split(':').map(Number); const L = calTypes().slice(); const j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; calTySave(L); }
+    if (del) {
+      const i = Number(del.dataset.tdel), L = calTypes().slice();
+      if (L.length <= 1) { toast('種類を1つ以上残してください', true); return; }
+      const used = Object.keys(Object.assign({}, (calData && calData.cal) || {}, calPend)).filter(k => { const c = calRawGet(k); return c && c.t === L[i].name; }).length + calRules().filter(y => y.t === L[i].name).length;
+      if (used) { toast('「' + L[i].name + '」は' + calYear + '年に' + used + '日使われています。先にその日を消すか別の種類にしてください', true); return; }
+      L.splice(i, 1); calTySave(L);
+    }
+  });
+  $('calTyAdd').onclick = () => {
+    const L = calTypes().slice(); let n = 1; while (L.some(x => x.name === '新しい種類' + (n > 1 ? n : ''))) n++;
+    L.push({ name: '新しい種類' + (n > 1 ? n : ''), color: '#fef3c7', off: true, fill: '' }); calTySave(L);
+  };
+  $('calPal').onclick = e => { const b = e.target.closest('[data-ct]'); if (!b) return; calPick = b.dataset.ct; renderCal(); };
+  $('calYear').addEventListener('click', e => {
+    const td = e.target.closest('td[data-k]'); if (!td) return;
+    if (calPick === '__clear') calSet(td.dataset.k, null);
+    else calSet(td.dataset.k, { t: calPick, name: $('calName').value.trim() });
+    renderCal();
+  });
+  $('calList').addEventListener('click', e => { const b = e.target.closest('[data-cdel]'); if (!b) return; calSet(b.dataset.cdel, null); renderCal(); });
+  $('calAuto').onclick = () => {
+    if (!calTypeOf('祝日')) { toast('「祝日」という種類がありません。種類の設定で「祝日」を追加してから押してください', true); return; }
+    const H = jpHolidays(calYear); let n = 0;
+    Object.keys(H).sort().forEach(k => { if (!calGet(k)) { calSet(k, { t: '祝日', name: H[k] }); n++; } });
+    renderCal();
+    toast(n ? calYear + '年の祝日を' + n + '日入れました（ほかのページに切り替えると保存します）' : calYear + '年の祝日はすでに入っています');
+  };
+  $('calPdf').onclick = () => run($('calPdf'), async () => {
+    if (!calData) throw new Error('会社カレンダーを読み込んでから押してください');
+    const cal = {}; // 画面と同じ内容（未保存の変更も含む）
+    for (let m = 1; m <= 12; m++) for (let d = 1; d <= new Date(calYear, m, 0).getDate(); d++) { const k = calKey(calYear, m, d), c = calGet(k); if (c) cal[k] = { t: c.t, name: c.name || '' }; }
+    const r = await call('adminCalendarPdf', token, calYear, cal, calTypes());
+    saveB64(r);
+    toast('「' + r.name + '」をダウンロードしました');
+  });
+  async function calMove(n) {
+    if (!(await flushQ())) return;
+    calYear += n; calData = null;
+    run(null, loadCal);
+  }
+  $('calPrev').onclick = () => calMove(-1);
+  $('calNext').onclick = () => calMove(1);
+
+  $('shPrev').onclick = () => shMove(-1);
+  $('shNext').onclick = () => shMove(1);
+  // シフトパターンの設定
+  function renderShPat() {
+    const list = shPat || (shData ? shData.patterns : []);
+    $('shPatList').innerHTML = list.map((p, i) => '<tr data-i="' + i + '"><td class="ord"><button type="button" class="btn" data-pmv="-1" title="上へ"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn" data-pmv="1" title="下へ"' + (i < list.length - 1 ? '' : ' disabled') + '>▼</button></td><td><input class="nm" maxlength="10" value="' + esc(p.name) + '"></td><td><input type="time" class="s" value="' + esc(p.start) + '"></td><td><input type="time" class="e" value="' + esc(p.end) + '"></td>' +
+      '<td><input type="number" class="bk" min="0" max="600" value="' + esc(p.start ? p.brk : '') + '"></td><td><input type="color" class="cl" value="' + esc(p.color) + '"></td>' +
+      '<td><select class="fl">' + SH_FILLS.map(f => '<option value="' + f + '"' + ((p.fill || '') === f ? ' selected' : '') + '>' + (f || 'なし（色だけ）') + '</option>').join('') + '</select><span class="fsw" style="' + esc(shFillCss(p.color, p.fill)) + '"></span></td>' +
+      '<td><button type="button" class="btn" data-pdel="' + i + '">削除</button></td></tr>').join('') ||
+      '<tr><td colspan="8" class="help">パターンがありません</td></tr>';
+  }
+  function shPatSave() {
+    const list = [...document.querySelectorAll('#shPatList tr[data-i]')].map(tr => ({ name: tr.querySelector('.nm').value.trim(), start: tr.querySelector('.s').value, end: tr.querySelector('.e').value,
+      brk: tr.querySelector('.bk').value === '' ? 0 : Number(tr.querySelector('.bk').value), color: tr.querySelector('.cl').value, fill: tr.querySelector('.fl').value }));
+    shPat = list;
+    document.querySelectorAll('#shPatList tr[data-i]').forEach((tr, i) => { const sw = tr.querySelector('.fsw'); if (sw) sw.setAttribute('style', shFillCss(list[i].color, list[i].fill)); });
+    gqSnapshot();
+    gqPut('shiftPat', 'adminSaveShiftPatterns', [list.filter(p => p.name)], 'シフトパターン');
+    // 画面にもすぐ反映（名前の空いた行は除く）
+    shData.patterns = list.filter(p => p.name).map(p => Object.assign({}, p, { brk: p.start ? p.brk : '' }));
+    renderShPal(); if (shView === 'all') renderShGrid(); else renderShOne();
+  }
+  $('shPatList').addEventListener('change', shPatSave);
+  $('shPatList').addEventListener('click', e => {
+    const mv = e.target.closest('[data-pmv]');
+    if (mv) { // 並べ替え（上へ・下へ）。パレットやプルダウンの順番もこの順になる
+      const tr = mv.closest('tr'), sib = Number(mv.dataset.pmv) < 0 ? tr.previousElementSibling : tr.nextElementSibling;
+      if (!sib) return;
+      if (Number(mv.dataset.pmv) < 0) tr.parentNode.insertBefore(tr, sib); else tr.parentNode.insertBefore(sib, tr);
+      shPatSave(); renderShPat();
+      return;
+    }
+    const b = e.target.closest('[data-pdel]'); if (!b) return;
+    b.closest('tr').remove(); shPatSave(); shPat = null; renderShPat(); shPat = shData.patterns.slice();
+  });
+  $('shPatAdd').onclick = () => {
+    shPat = (shPat || shData.patterns).concat([{ name: '', start: '09:00', end: '18:00', brk: 60, color: '#e9d5ff', fill: '' }]);
+    renderShPat();
+    const last = [...document.querySelectorAll('#shPatList input.nm')].pop(); if (last) last.focus();
+  };
+
+  /* ---------- 有給休暇 ---------- */
+  let lvData = null, lvEmpId = '', lvView = 'all', lvGrantEdit = null;
+  const ymd = k => (k ? k.replace(/-/g, '/') : '');
+  const md = k => (k ? Number(k.slice(5, 7)) + '/' + Number(k.slice(8, 10)) : '');
+  function lvD(v) {
+    const H = lvData ? lvData.H : 8;
+    v = Math.round((v || 0) * 10000) / 10000;
+    const whole = Math.floor(v + 1e-6), frac = v - whole;
+    if (frac < 1e-6) return whole + '日';
+    if (Math.abs(frac - 0.5) < 1e-6) return whole + '.5日';
+    return whole + '日' + Math.round(frac * H * 10) / 10 + '時間';
+  }
+  const wdaysText = w => (Number(w) === 5 ? '通常（週5日以上）' : '週' + w + '日（比例付与）');
+  async function loadLeave() { await loadView('lv', 'lv', 'adminGetLeave', [token], renderLeave); }
+  function oblTag(o) {
+    if (!o) return '<span class="tag">対象外</span>';
+    if (o.status === 'ok') return '<span class="tag ok">達成（' + lvD(o.taken) + '）</span>';
+    if (o.status === 'ng') return '<span class="tag err">未達成（' + lvD(o.taken) + '／5日）</span>';
+    if (o.status === 'pre') return '<span class="tag">管理開始前の期間（取得 ' + lvD(o.taken) + '）</span>';
+    return '<span class="tag ' + (o.daysLeft <= 92 ? 'warn' : '') + '">' + lvD(o.taken) + '／5日・あと' + lvD(o.left) + '</span>' +
+      '<div class="help" style="margin:2px 0 0">' + ymd(o.end) + 'まで（残り' + o.daysLeft + '日）</div>';
+  }
+  // 前期（1つ前の付与日から今期の付与日の前日まで）の取得・年5日
+  function prevLine(e) {
+    return e.prevTaken > 0 ? '<div class="help" style="margin:2px 0 0;white-space:nowrap">前期 ' + lvD(e.prevTaken) + '</div>' : '';
+  }
+  function prevOblLine(e) {
+    const o = e.prevObl; if (!o || !(o.taken > 0)) return '';
+    const st = o.status === 'ok' ? '達成' : o.status === 'ng' ? '未達成' : o.status === 'pre' ? '管理開始前・判定なし' : '期間中';
+    return '<div class="help" style="margin:2px 0 0">前期 ' + lvD(o.taken) + '／5日（' + st + '）</div>';
+  }
+  function lvNotes(e) {
+    const n = [];
+    if (!e.hire) n.push('<span class="tag warn">入社日が未設定</span>');
+    if (e.ngCount) n.push('<span class="tag err">年5日 未達成の期間あり</span>');
+    if (e.obligation && e.obligation.status === 'open' && e.obligation.daysLeft <= 92) n.push('<span class="tag warn">年5日の期限が近い</span>');
+    e.expiring.forEach(x => n.push('<span class="tag warn">' + md(x.exp) + 'に' + lvD(x.remain) + '時効</span>'));
+    if (e.shortTotal > 0) n.push('<span class="tag err">残日数を超えた取得あり</span>');
+    return n.join(' ');
+  }
+  // 有給以外の休暇（今年度）の短いまとめ
+  function otherSummary(e) {
+    const o = e.other; if (!o) return '';
+    const ty = o.thisYear || {};
+    const list = Object.keys(ty).map(k => '<span class="tag' + (k === '欠勤' ? ' err' : '') + '">' + esc(k) + ' ' + (isRange(k) ? ty[k] + '日' : lvD(ty[k])) + '</span>');
+    const now = (o.records || []).filter(x => x.ongoing).map(x => '<span class="tag warn">' + esc(x.type) + '中（〜' + md(x.end) + '）</span>');
+    return now.concat(list).join(' ') || '<span class="help">—</span>';
+  }
+  const isRange = t => !!(lvData && lvData.types.find(x => x.type === t && x.mode === 'range'));
+  /* ---------- 打刻修正の依頼（スマホ打刻から） ---------- */
+  function renderFxReq() {
+    const rs = (data && data.fixRequests) || [];
+    const wait = rs.filter(r => r.status === '依頼中'), done = rs.filter(r => r.status !== '依頼中');
+    reqBadge();
+    $('fxReqBox').classList.toggle('calm', !wait.length);
+    $('fxReqSum').innerHTML = wait.length ? '<span class="tag warn">依頼中 ' + wait.length + '件</span>' : '<span class="tag">依頼中の依頼はありません</span>';
+    const dd = k => (k ? k.replace(/-/g, '/') : '');
+    const aft = r => '出勤 ' + esc(r.start) + '／退勤 ' + (r.end ? (r.next ? '翌' : '') + esc(r.end) : '—') + (r.brk != null ? '／休憩 ' + r.brk + '分' : '');
+    const at = v => String(v || '').slice(5, 16);
+    $('fxReqList').innerHTML = wait.length ? wait.map(r => '<tr class="' + (r.pend ? 'pend-new' : '') + '"><td>' + esc(at(r.at)) + '</td><td>' + esc(r.empId + ' ' + r.name) + '</td>' +
+      '<td>' + dd(r.date) + '</td><td class="wrap" style="max-width:220px;white-space:normal">' + esc(r.before) + '</td><td><b>' + aft(r) + '</b></td><td class="wrap" style="white-space:normal">' + esc(r.reason) + '</td>' +
+      '<td>' + (r.pend === 'ok' ? '<span class="tag ok">承認（未保存）</span>' : r.pend === 'ng' ? '<span class="tag err">却下（未保存）</span>' : '<span class="tag warn">依頼中</span>') + '</td><td>' +
+      (r.pend ? '<button type="button" class="btn rb" data-fx-undo="' + esc(r.rid) + '">元に戻す</button>' + (r.pend === 'ng' && r.pendMemo ? ' <span class="help" style="margin:0">理由：' + esc(r.pendMemo) + '</span>' : '')
+        : '<button type="button" class="btn pri rb" data-fx-ok="' + esc(r.rid) + '">承認</button> ' +
+          '<input class="memo" data-fx-memo="' + esc(r.rid) + '" placeholder="却下の理由（任意）" maxlength="100"> ' +
+          '<button type="button" class="btn danger rb" data-fx-ng="' + esc(r.rid) + '">却下</button>') + '</td></tr>').join('')
+      : '<tr><td colspan="8" class="empty">依頼中の依頼はありません</td></tr>';
+    $('fxReqDone').innerHTML = done.length ? done.map(r => '<tr><td>' + esc(at(r.at)) + '</td><td>' + esc(r.empId + ' ' + r.name) + '</td><td>' + dd(r.date) + '</td><td>' + aft(r) + '</td>' +
+      '<td class="wrap">' + esc(r.reason) + (r.memo ? '<div class="help" style="margin:0">却下の理由：' + esc(r.memo) + '</div>' : '') + '</td>' +
+      '<td><span class="tag ' + (r.status === '承認' ? 'ok' : r.status === '却下' ? 'err' : '') + '">' + esc(r.status) + '</span></td><td>' + esc(at(r.done)) + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="empty">処理済みの依頼はありません</td></tr>';
+    $('fxReqDoneN').textContent = done.length;
+  }
+  $('fxReqList').onclick = e => {
+    const rs = (data && data.fixRequests) || [];
+    const ok = e.target.closest('[data-fx-ok]'), ng = e.target.closest('[data-fx-ng]'), ud = e.target.closest('[data-fx-undo]');
+    const b = ok || ng || ud; if (!b) return;
+    const rid = b.dataset.fxOk || b.dataset.fxNg || b.dataset.fxUndo;
+    const r = rs.find(x => x.rid === rid); if (!r) return;
+    if (ud) { r.pend = null; r.pendMemo = ''; gqDrop('fx:' + rid); renderFxReq(); return; }
+    gqSnapshot();
+    const memo = ng ? (document.querySelector('[data-fx-memo="' + rid + '"]') || {}).value || '' : '';
+    r.pend = ok ? 'ok' : 'ng'; r.pendMemo = memo.trim();
+    gqPut('fx:' + rid, 'adminDecideFixRequest', [rid, r.pend, r.pendMemo],
+      r.empId + ' ' + r.name + ' ' + dd0(r.date) + 'の打刻修正を' + (ok ? '承認' : '却下'));
+    renderFxReq();
+    toast((ok ? '承認' : '却下') + 'を控えました（ほかのページに切り替えたときに保存します）');
+  };
+  const dd0 = k => (k ? k.replace(/-/g, '/') : '');
+
+  /* ---------- 有給の申請（スマホ打刻から） ---------- */
+  // 「申請・依頼」タブの件数（まだ承認・却下していない有給の申請＋打刻修正の依頼）
+  function reqBadge() {
+    const n = ((data && data.leaveRequests) || []).filter(r => r.status === '申請中' && !r.pend).length +
+      ((data && data.fixRequests) || []).filter(r => r.status === '依頼中' && !r.pend).length;
+    const b = $('reqBadge'); b.textContent = n; b.classList.toggle('hidden', !n);
+  }
+  $('reqReload').onclick = () => run($('reqReload'), async () => { if (await flushQ()) await reload(); });
+  function renderLvReq() {
+    const rs = (data && data.leaveRequests) || [];
+    const wait = rs.filter(r => r.status === '申請中'), done = rs.filter(r => r.status !== '申請中');
+    reqBadge();
+    $('lvReqBox').classList.toggle('calm', !wait.length);
+    $('lvReqSum').innerHTML = wait.length ? '<span class="tag warn">申請中 ' + wait.length + '件</span>' : '<span class="tag">申請中の申請はありません</span>';
+    // 期間に法定休日・所定休日があるときは、除く日と有給にする日数を添える
+    const dd = r => ymd(r.date) + (r.end && r.end !== r.date ? '〜' + ymd(r.end) : '') +
+      (r.skip && r.skip.length ? '<div class="help" style="margin:0;white-space:normal">有給 ' + r.days + '日（' + r.skip.map(x => md(x.date) + ' ' + esc(x.label)).join('、') + ' は除く）</div>' : '');
+    const kd = r => r.kind === '時間単位' ? '時間単位 ' + r.hours + '時間' : r.kind;
+    const at = v => String(v || '').slice(5, 16);
+    $('lvReqList').innerHTML = wait.length ? wait.map(r => '<tr class="' + (r.pend ? 'pend-new' : '') + '"><td>' + esc(at(r.at)) + '</td><td>' + esc(r.empId + ' ' + r.name) + '</td>' +
+      '<td>' + dd(r) + '</td><td>' + esc(kd(r)) + '</td><td class="wrap">' + esc(r.reason) + '</td>' +
+      '<td>' + (r.pend === 'ok' ? '<span class="tag ok">承認（未保存）</span>' : r.pend === 'ng' ? '<span class="tag err">却下（未保存）</span>' : '<span class="tag warn">申請中</span>') + '</td><td>' +
+      (r.pend ? '<button type="button" class="btn rb" data-rq-undo="' + esc(r.rid) + '">元に戻す</button>' + (r.pend === 'ng' && r.pendMemo ? ' <span class="help" style="margin:0">理由：' + esc(r.pendMemo) + '</span>' : '')
+        : '<button type="button" class="btn pri rb" data-rq-ok="' + esc(r.rid) + '">承認</button> ' +
+          '<input class="memo" data-rq-memo="' + esc(r.rid) + '" placeholder="却下の理由（任意）" maxlength="100"> ' +
+          '<button type="button" class="btn danger rb" data-rq-ng="' + esc(r.rid) + '">却下</button>') + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="empty">申請中の申請はありません</td></tr>';
+    $('lvReqDone').innerHTML = done.length ? done.map(r => '<tr><td>' + esc(at(r.at)) + '</td><td>' + esc(r.empId + ' ' + r.name) + '</td><td>' + dd(r) + '</td><td>' + esc(kd(r)) + '</td>' +
+      '<td class="wrap">' + esc(r.reason) + (r.memo ? '<div class="help" style="margin:0">却下の理由：' + esc(r.memo) + '</div>' : '') + '</td>' +
+      '<td><span class="tag ' + (r.status === '承認' ? 'ok' : r.status === '却下' ? 'err' : '') + '">' + esc(r.status) + '</span></td><td>' + esc(at(r.done)) + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="empty">処理済みの申請はありません</td></tr>';
+    $('lvReqDoneN').textContent = done.length;
+  }
+  $('lvReqList').onclick = e => {
+    const rs = (data && data.leaveRequests) || [];
+    const ok = e.target.closest('[data-rq-ok]'), ng = e.target.closest('[data-rq-ng]'), ud = e.target.closest('[data-rq-undo]');
+    const b = ok || ng || ud; if (!b) return;
+    const rid = b.dataset.rqOk || b.dataset.rqNg || b.dataset.rqUndo;
+    const r = rs.find(x => x.rid === rid); if (!r) return;
+    if (ud) { r.pend = null; r.pendMemo = ''; gqDrop('lvr:' + rid); renderLvReq(); return; }
+    gqSnapshot();
+    const memo = ng ? (document.querySelector('[data-rq-memo="' + rid + '"]') || {}).value || '' : '';
+    r.pend = ok ? 'ok' : 'ng'; r.pendMemo = memo.trim();
+    gqPut('lvr:' + rid, 'adminDecideLeaveRequest', [rid, r.pend, r.pendMemo],
+      r.empId + ' ' + r.name + ' ' + ymd(r.date) + 'の有給申請を' + (ok ? '承認' : '却下'));
+    renderLvReq();
+    toast((ok ? '承認' : '却下') + 'を控えました（ほかのページに切り替えたときに保存します）');
+  };
+
+  function renderLeave(d) {
+    lvData = d;
+    tsData = null; // 勤怠表の有給表示を次に開いたとき読み直す
+    const L = d.employees;
+    const stat = (k, v, cls) => '<div class="stat ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+    const near = L.filter(e => e.obligation && e.obligation.status === 'open' && e.obligation.daysLeft <= 92).length;
+    const ng = L.filter(e => e.ngCount).length;
+    const exp = L.filter(e => e.expiring.length).length;
+    const nohire = L.filter(e => e.active && !e.hire).length;
+    $('lvAllStats').innerHTML = stat('付与のある従業員', L.filter(e => e.cur).length + '人') +
+      stat('年5日の義務の対象', L.filter(e => e.obligation).length + '人') +
+      stat('年5日 期限3か月以内', near + '人', near ? 'warn' : '') + stat('年5日 未達成', ng + '人', ng ? 'err' : '') +
+      stat('3か月以内に時効', exp + '人', exp ? 'warn' : '') + stat('入社日 未設定', nohire + '人', nohire ? 'warn' : '');
+    $('lvAllList').innerHTML = L.length ? L.map(e => '<tr class="click' + (e.active ? '' : ' off') + obClass(e) + '" data-lv="' + esc(e.id) + '">' +
+      '<td>' + esc(e.id) + '</td><td><b>' + esc(e.name) + '</b></td><td>' + (ymd(e.hire) || '—') + '</td><td>' + esc(e.tenure) + '</td>' +
+      '<td class="num"><b>' + lvD(e.balance) + '</b></td>' +
+      '<td>' + (e.cur ? lvD(e.cur.days) + '<div class="help" style="margin:0">' + ymd(e.cur.date) + '</div>' : '—') + '</td>' +
+      '<td class="num">' + lvD(e.takenThis) + prevLine(e) + '</td><td>' + (e.obligation ? oblTag(e.obligation) : '<span class="tag">対象外</span>') + prevOblLine(e) + '</td>' +
+      '<td>' + (e.next ? md(e.next.date) + '（' + e.next.days + '日）' : '—') + '</td>' +
+      '<td class="wrap">' + otherSummary(e) + '</td><td class="wrap">' + lvNotes(e) + '</td></tr>').join('')
+      : '<tr><td colspan="11" class="empty">従業員が登録されていません</td></tr>';
+    renderLvOne();
+  }
+  // 年5日の取得義務：今の期間の取得日数で色分け（対象外の人は塗らない）
+  function obClass(e) {
+    const o = e.obligation; if (!o) return '';
+    const t = Number(o.taken) || 0;
+    return t >= 5 ? ' ob-blue' : t >= 2 ? ' ob-yellow' : ' ob-red';
+  }
+  function renderLvOne() {
+    if (!lvData) return;
+    const list = lvData.employees;
+    if (!list.some(e => e.id === lvEmpId)) lvEmpId = list.length ? list[0].id : '';
+    $('lvEmpTabs').innerHTML = list.map(e => '<button type="button" class="emp-tab' + (e.id === lvEmpId ? ' on' : '') + (e.active ? '' : ' inactive') + '" data-id="' + esc(e.id) + '">' +
+      '<span class="no">' + esc(e.id) + '</span><span class="nm">' + esc(e.name) + '</span></button>').join('') || '<div class="help" style="padding:8px">従業員が登録されていません</div>';
+    const e = list.find(x => x.id === lvEmpId);
+    if (!e) { $('lvInfo').textContent = ''; $('lvStats').innerHTML = ''; $('lvGrantList').innerHTML = ''; $('lvUseList').innerHTML = ''; $('lvOtherStats').innerHTML = ''; $('lvOtherList').innerHTML = ''; return; }
+    renderOther(e);
+    $('lvInfo').innerHTML = esc(e.id + ' ' + e.name) + '　入社日 ' + (e.hire ? ymd(e.hire) + '（勤続' + esc(e.tenure) + '）' : '<span class="tag warn">未設定</span>') +
+      '　所定労働日数 ' + wdaysText(e.wdays) + '　所定休日 ' + (e.other && e.other.offDays ? esc(e.other.offDays.split('').join('・')) + '曜日' : '<span class="tag">未設定</span>') + '　時間単位の1日＝' + lvData.H + '時間' + (e.active ? '' : '　<span class="tag err">無効の従業員（新しい付与はしません）</span>');
+    const stat = (k, v, cls, sub) => '<div class="stat ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="help" style="margin:2px 0 0">' + sub + '</div>' : '') + '</div>';
+    const o = e.obligation;
+    $('lvStats').innerHTML = stat('残日数', lvD(e.balance), e.shortTotal ? 'err' : '') +
+      stat('今期の付与', e.cur ? lvD(e.cur.days) : '—', '', e.cur ? ymd(e.cur.date) + '付与' : '') +
+      stat('繰越', lvD(e.carry)) + stat('今期の取得', lvD(e.takenThis) + (e.prevTaken > 0 ? '<div class="help" style="margin:2px 0 0;font-weight:400">前期 ' + lvD(e.prevTaken) + '</div>' : '')) +
+      stat('年5日の義務', o ? lvD(o.taken) + '／5日' : '対象外', o ? (o.status === 'ok' ? '' : o.daysLeft <= 92 ? 'warn' : '') : '', o ? (o.status === 'ok' ? '達成' : ymd(o.end) + 'まで') : '') +
+      stat('次回の付与', e.next ? e.next.days + '日' : '—', '', e.next ? ymd(e.next.date) : (e.hire ? '' : '入社日を設定してください'));
+    const gs = e.grants.slice().reverse();
+    $('lvGrantList').innerHTML = gs.length ? gs.map(g => {
+      const st = g.pendDel ? '<span class="tag err">取消（未保存）</span>' : g.pend ? '<span class="tag warn">未保存</span>'
+        : g.future ? '<span class="tag">付与前</span>' : g.active ? '<span class="tag ok">有効</span>' : '<span class="tag">時効</span>';
+      if (g.pendDel) return '<tr class="pend-del"><td>' + ymd(g.date) + '</td><td>' + esc(g.kind) + '</td><td class="num">' + lvD(g.days) + '</td><td>' + st + '</td>' +
+        '<td></td><td></td><td></td><td></td><td class="wrap">' + esc(g.note || '') + '</td>' +
+        '<td><button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-grant-undo="' + g.row + '">元に戻す</button></td></tr>';
+      if (g.pend) return '<tr class="pend-new"><td>' + ymd(g.date) + '</td><td>' + esc(g.kind) + '</td><td class="num">' + lvD(g.days) +
+        (g.pre ? '<div class="help" style="margin:0">導入前取得 ' + lvD(g.pre) + '</div>' : '') + '</td><td>' + st + '</td>' +
+        '<td class="num">—</td><td class="num"></td><td class="num">—</td><td>—</td><td class="wrap">' + esc(g.note || '') + '<div class="help" style="margin:2px 0 0">残日数などは保存後に計算し直します</div></td>' +
+        '<td><button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-grant="' + g.row + '">編集</button></td></tr>';
+      return '<tr class="' + (!g.active && !g.future ? 'dead' : '') + '"><td>' + ymd(g.date) + '</td>' +
+        '<td>' + esc(g.kind) + '</td><td class="num">' + lvD(g.days) + (g.pre ? '<div class="help" style="margin:0">導入前取得 ' + lvD(g.pre) + '</div>' : '') + '</td>' +
+        '<td>' + ymd(g.exp) + ' ' + st + '</td><td class="num">' + lvD(g.taken + g.pre) + '</td><td class="num">' + (g.expired ? lvD(g.expired) : '') + '</td>' +
+        '<td class="num"><b>' + lvD(g.remain) + '</b></td>' +
+        '<td>' + (g.obl ? oblTag(g.obl) : '<span class="tag">対象外</span>') + '</td>' +
+        '<td class="wrap">' + esc(g.dates.join('、')) + (g.note ? '<div class="help" style="margin:2px 0 0">' + esc(g.note) + '</div>' : '') + '</td>' +
+        '<td><button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-grant="' + g.row + '">編集</button></td></tr>';
+    }).join('') : '<tr><td colspan="10" class="empty">' + (e.hire ? 'まだ付与はありません（入社日から6か月後に自動で付与します）' : '入社日を設定すると、法定の日数を自動で付与します') + '</td></tr>';
+    const us = e.usages.slice().reverse();
+    $('lvUseList').innerHTML = us.length ? us.map(u => '<tr class="' + (u.pendDel ? 'pend-del' : u.pend ? 'pend-new' : '') + '"><td>' + ymd(u.date) + (u.dateTo ? '〜' + ymd(u.dateTo) : '') + '</td><td>' + u.dow + '</td>' +
+      '<td>' + esc(u.kind) + (u.kind === '時間単位' ? ' ' + u.hours + '時間' : '') + '</td><td class="num">' + (u.amt == null ? '—' : lvD(u.amt)) + '</td>' +
+      '<td>' + (u.pend ? '<span class="tag warn">未保存</span>' : u.pendDel ? '<span class="tag err">取消（未保存）</span>' : u.from.map(ymd).join('、') + (u.short ? ' <span class="tag err">' + lvD(u.short) + '不足</span>' : '')) + '</td>' +
+      '<td class="wrap">' + esc(u.note) + '</td>' +
+      '<td>' + (u.pendDel ? '<button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-use-undo="' + u.row + '">元に戻す</button>'
+        : '<button type="button" class="btn danger" style="padding:4px 10px;font-size:12px" data-use="' + u.row + '">取消</button>') + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="empty">取得の記録はありません</td></tr>';
+  }
+  function renderOther(e) {
+    const o = e.other || { records: [], careLeave: [], nursing: {}, care: {}, thisYear: {} };
+    const stat = (k, v, cls, sub) => '<div class="stat ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="help" style="margin:2px 0 0">' + sub + '</div>' : '') + '</div>';
+    const fy = o.fiscalYear + '年度（' + ymd(o.fiscalStart) + '〜）';
+    const lim = (x, label) => x.limit ? stat(label, lvD(x.used) + '／' + x.limit + '日', x.used >= x.limit ? 'warn' : '', fy) : stat(label, '対象外', '', label === '子の看護休暇' ? '子の人数を「休日・家族の設定」で入力' : '家族の人数を「休日・家族の設定」で入力');
+    const ty = o.thisYear || {};
+    $('lvOtherStats').innerHTML = lim(o.nursing, '子の看護休暇') + lim(o.care, '介護休暇') +
+      (o.careLeave || []).map(c => stat('介護休業（' + esc(c.family) + '）', c.days + '／93日', c.days >= 93 || c.times >= 3 ? 'warn' : '', c.times + '／3回')).join('') +
+      stat('特別休暇（今年度）', lvD(ty['特別休暇'] || 0)) + stat('欠勤（今年度）', lvD(ty['欠勤'] || 0), ty['欠勤'] ? 'err' : '');
+    const rs = (o.records || []).slice().reverse();
+    $('lvOtherList').innerHTML = rs.length ? rs.map(x => '<tr class="' + (x.pendDel ? 'pend-del' : x.pend ? 'pend-new' : '') + '"' + (x.ongoing ? ' style="background:#fffbeb"' : '') + '><td>' + (x.mode === 'range' ? ymd(x.start) + '〜' + ymd(x.end) : ymd(x.start) + '（' + x.dow + '）') + '</td>' +
+      '<td>' + esc(x.type) + (x.ongoing ? ' <span class="tag warn">休業中</span>' : '') + (x.pend ? ' <span class="tag warn">未保存</span>' : '') + (x.pendDel ? ' <span class="tag err">取消（未保存）</span>' : '') + '</td><td>' + (x.mode === 'range' ? '期間' : esc(x.unit) + (x.unit === '時間単位' ? ' ' + x.hours + '時間' : '')) + '</td>' +
+      '<td class="num">' + (x.amt == null ? '—' : x.mode === 'range' ? x.amt + '日' : lvD(x.amt)) + '</td><td>' + (x.pay === '有給' ? '<span class="tag ok">有給</span>' : '<span class="tag">無給</span>') + '</td>' +
+      '<td>' + (/^\d{4}-\d{2}-\d{2}$/.test(x.base) ? ymd(x.base) : esc(x.base)) + '</td><td class="wrap">' + esc(x.note) + '</td>' +
+      '<td>' + (x.pendDel ? '<button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-other-undo="' + x.row + '">元に戻す</button>'
+        : '<button type="button" class="btn danger" style="padding:4px 10px;font-size:12px" data-other="' + x.row + '">取消</button>') + '</td></tr>').join('')
+      : '<tr><td colspan="8" class="empty">記録はありません</td></tr>';
+  }
+  $('lvOtherList').onclick = e => {
+    const em = lvEmp(); if (!em) return;
+    const u = e.target.closest('[data-other-undo]');
+    if (u) { const x = em.other.records.find(r => String(r.row) === u.dataset.otherUndo); if (x) { x.pendDel = false; gqDrop('odel:' + x.row); renderLvOne(); } return; }
+    const b = e.target.closest('[data-other]'); if (!b) return;
+    const x = em.other.records.find(r => String(r.row) === b.dataset.other);
+    if (!x) return;
+    if (x.pend) { // まだ保存していない登録は、控えを消すだけ
+      gqSnapshot(); em.other.records = em.other.records.filter(r => r !== x); gqDrop('ladd:' + x.row); renderLvOne(); toast('未保存の登録を取り消しました'); return;
+    }
+    if (!confirm(em.name + ' さんの ' + ymd(x.start) + (x.mode === 'range' ? '〜' + ymd(x.end) : '') + '（' + x.type + '）を取り消しますか？\n（記録は「取消」として残ります。保存はほかのページに切り替えたときに行います）')) return;
+    gqSnapshot(); x.pendDel = true;
+    gqPut('odel:' + x.row, 'adminCancelOtherLeave', [em.id, x.row], em.name + ' ' + ymd(x.start) + ' ' + x.type + 'の取消');
+    renderLvOne(); toast('取消を控えました（ほかのページに切り替えたときに保存します）');
+  };
+  // 従業員ごとの休日・家族の設定
+  $('lvEditProfile').onclick = () => {
+    const e = lvEmp(); if (!e) return;
+    const o = e.other || {};
+    $('lvProfileTitle').textContent = e.id + ' ' + e.name + '　休日・家族の設定';
+    $('fPfOff').innerHTML = ['日', '月', '火', '水', '木', '金', '土'].map(w => '<label><input type="checkbox" value="' + w + '"' + ((o.offDays || '').indexOf(w) >= 0 ? ' checked' : '') + '>' + w + '</label>').join('');
+    $('fPfKids').value = o.kids || 0; $('fPfFamily').value = o.family || 0;
+    openModal('lvProfileModal');
+  };
+  $('saveProfile').onclick = () => run($('saveProfile'), async () => {
+    const f = {
+      empId: lvEmpId, offDays: [...document.querySelectorAll('#fPfOff input:checked')].map(x => x.value).join(''),
+      kids: Number($('fPfKids').value || 0), family: Number($('fPfFamily').value || 0),
+    };
+    if (!(f.kids >= 0 && f.kids <= 20) || !(f.family >= 0 && f.family <= 20)) throw new Error('人数は0〜20人で入力してください');
+    gqSnapshot();
+    const em = lvEmp();
+    em.other = Object.assign(em.other || {}, { offDays: f.offDays, kids: f.kids, family: f.family });
+    const de = data.employees.find(x => x.id === f.empId);
+    if (de) Object.assign(de, { offDays: f.offDays, kids: f.kids, family: f.family });
+    gqPut('pf:' + f.empId, 'adminSaveLeaveProfile', [f], em.name + 'さんの休日・家族の設定');
+    renderLvOne();
+    closeModals(); toast('変更を控えました（ほかのページに切り替えたときに保存します）');
+  });
+  function lvSetView(v) {
+    lvView = v;
+    document.querySelectorAll('#lvSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    $('lvAll').classList.toggle('hidden', v !== 'all');
+    $('lvOne').classList.toggle('hidden', v !== 'one');
+  }
+  $('lvSeg').onclick = e => { const b = e.target.closest('button'); if (b) lvSetView(b.dataset.v); };
+  $('lvAllList').onclick = e => {
+    const tr = e.target.closest('[data-lv]'); if (!tr) return;
+    lvEmpId = tr.dataset.lv; renderLvOne(); lvSetView('one'); window.scrollTo(0, 0);
+  };
+  $('lvEmpTabs').onclick = e => { const b = e.target.closest('.emp-tab'); if (!b) return; lvEmpId = b.dataset.id; renderLvOne(); };
+  const lvEmp = () => lvData && lvData.employees.find(x => x.id === lvEmpId);
+
+  // 取得の登録
+  $('lvAddUse').onclick = () => {
+    const e = lvEmp(); if (!e) return;
+    $('lvUseTitle').textContent = e.id + ' ' + e.name + '　休暇を登録';
+    $('lvUseNow').textContent = '有給の残日数：' + lvD(e.balance);
+    $('fLvType').innerHTML = '<option value="年次有給休暇">年次有給休暇</option>' +
+      lvData.types.map(t => '<option value="' + esc(t.type) + '">' + esc(t.type) + '</option>').join('');
+    $('fLvType').value = '年次有給休暇';
+    $('fLvKind').value = '全日'; $('fLvBase').value = ''; $('fLvMulti').checked = false;
+    const today = lvData.today;
+    $('fLvDate').value = today; $('fLvEnd').value = ''; $('fLvSkip').checked = true; $('fLvNote').value = '';
+    $('fLvHours').innerHTML = Array.from({ length: Math.max(1, lvData.H - 1) }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '時間</option>').join('');
+    lvKindChange(); openModal('lvUseModal');
+  };
+  function lvKindChange() {
+    const type = $('fLvType').value, t = lvData.types.find(x => x.type === type);
+    const range = !!(t && t.mode === 'range');
+    // 区分（全日・半休・時間）は、その休暇で使えるものだけ出す
+    const units = type === '年次有給休暇' ? ['全日', '午前半休', '午後半休', '時間単位'] : (t ? t.units : []);
+    [...$('fLvKind').options].forEach(o => { o.hidden = units.indexOf(o.value) < 0; });
+    if (units.length && units.indexOf($('fLvKind').value) < 0) $('fLvKind').value = units[0];
+    const k = $('fLvKind').value;
+    $('lvUnitBox').classList.toggle('hidden', range);
+    $('lvEndBox').classList.toggle('hidden', !range && k !== '全日');
+    $('lvSkipBox').classList.toggle('hidden', range || k !== '全日');
+    $('lvHoursBox').classList.toggle('hidden', range || k !== '時間単位');
+    $('lvHoursHelp').textContent = type === '年次有給休暇' ? '時間単位の取得は1年に5日分まで。年5日の取得義務には含まれません。' : '1日＝' + lvData.H + '時間として数えます。';
+    $('lvDateLabel').textContent = range ? '開始日' : '取得日';
+    $('lvEndLabel').textContent = range ? '終了日' : '終了日（連続して休む場合）';
+    const showBase = range || type === '特別休暇';
+    $('lvBaseBox').classList.toggle('hidden', !showBase);
+    $('lvBaseLabel').textContent = type === '特別休暇' ? '内訳（任意）' : (t ? t.baseLabel : '');
+    $('fLvBase').type = t && t.baseLabel && /日$/.test(t.baseLabel) ? 'date' : 'text';
+    if (type === '特別休暇') $('fLvBase').setAttribute('list', 'lvSpecialList'); else $('fLvBase').removeAttribute('list');
+    $('lvMultiBox').classList.toggle('hidden', type !== '産前休業');
+    $('lvTypeHelp').textContent = type === '年次有給休暇' ? '有給（給与あり）。古い付与分から使います'
+      : (t ? (t.pay === '有給' ? '有給（給与あり）' : '無給（給与なし）') : '') + ({
+        '産前休業': '。出産予定日の6週間前（多胎は14週間前）から予定日まで',
+        '産後休業': '。出産翌日から8週間まで（6週間は就業できません）',
+        '出生時育児休業': '。出生後8週間以内に合計4週間まで（2回まで分割）',
+        '育児休業': '。子が1歳になる前日まで',
+        '介護休業': '。対象家族1人につき通算93日・3回まで',
+        '子の看護休暇': '。年度ごとに5日（対象の子が2人以上は10日）',
+        '介護休暇': '。年度ごとに5日（対象の家族が2人以上は10日）',
+        '生理休暇': '。日数の上限はありません',
+      }[type] || '');
+  }
+  $('fLvKind').onchange = lvKindChange;
+  $('fLvType').onchange = lvKindChange;
+  $('setRestRule').onchange = () => $('setRestBaseBox').classList.toggle('hidden', $('setRestRule').value !== '4週4日');
+  $('saveLvUse').onclick = () => run($('saveLvUse'), async () => {
+    const type = $('fLvType').value, em = lvEmp();
+    if (!em) throw new Error('従業員を選んでください');
+    const date = $('fLvDate').value, end = $('fLvEnd').value, kind = $('fLvKind').value;
+    if (!date) throw new Error((isRange(type) ? '開始日' : '取得日') + 'を入力してください');
+    if (isRange(type) && !end) throw new Error('終了日を入力してください');
+    if (end && end < date) throw new Error('終了日は' + (isRange(type) ? '開始日' : '取得日') + 'より後の日にしてください');
+    const dowOf = k => { const p = k.split('-').map(Number); return '日月火水木金土'[new Date(p[0], p[1] - 1, p[2]).getDay()]; };
+    const n = ++gqSeq, row = 'p' + n, hours = Number($('fLvHours').value), note = $('fLvNote').value;
+    const multi = (isRange(type) || kind === '全日') && end && end !== date;
+    gqSnapshot();
+    if (type === '年次有給休暇') {
+      const f = { empId: lvEmpId, kind: kind, date: date, end: end, skipHol: $('fLvSkip').checked, hours: hours, note: note };
+      em.usages.push({ row: row, pend: true, date: date, dateTo: multi ? end : '', dow: dowOf(date), kind: kind, hours: hours, amt: null, from: [], note: note });
+      gqPut('ladd:' + row, 'adminAddLeave', [f], em.name + ' ' + ymd(date) + ' 年次有給休暇');
+    } else {
+      const t = lvData.types.find(x => x.type === type) || {};
+      const f = { empId: lvEmpId, type: type, unit: kind, date: date, end: end, skipHol: $('fLvSkip').checked, hours: hours, note: note,
+        base: $('fLvBase').value, multiple: $('fLvMulti').checked };
+      em.other = em.other || { records: [] };
+      em.other.records = em.other.records || [];
+      em.other.records.push({ row: row, pend: true, mode: isRange(type) ? 'range' : 'day', start: date, end: end || date, dow: dowOf(date), type: type,
+        unit: kind, hours: hours, amt: null, pay: t.pay, base: f.base, note: note });
+      gqPut('ladd:' + row, 'adminAddOtherLeave', [f], em.name + ' ' + ymd(date) + ' ' + type);
+    }
+    renderLvOne();
+    closeModals(); toast(type + 'の登録を控えました（ほかのページに切り替えたときに保存します）');
+  });
+  $('lvUseList').onclick = e => {
+    const em = lvEmp(); if (!em) return;
+    const ub = e.target.closest('[data-use-undo]');
+    if (ub) { const u = em.usages.find(x => String(x.row) === ub.dataset.useUndo); if (u) { u.pendDel = false; gqDrop('udel:' + u.row); renderLvOne(); } return; }
+    const b = e.target.closest('[data-use]'); if (!b) return;
+    const u = em.usages.find(x => String(x.row) === b.dataset.use);
+    if (!u) return;
+    if (u.pend) { // まだ保存していない登録は、控えを消すだけ
+      gqSnapshot(); em.usages = em.usages.filter(x => x !== u); gqDrop('ladd:' + u.row); renderLvOne(); toast('未保存の登録を取り消しました'); return;
+    }
+    if (!confirm(em.name + ' さんの ' + ymd(u.date) + '（' + u.kind + '）の有給を取り消しますか？\n（記録は「取消」として残ります。保存はほかのページに切り替えたときに行います）')) return;
+    gqSnapshot(); u.pendDel = true;
+    gqPut('udel:' + u.row, 'adminCancelLeave', [em.id, u.row], em.name + ' ' + ymd(u.date) + ' 有給の取消');
+    renderLvOne(); toast('取消を控えました（ほかのページに切り替えたときに保存します）');
+  };
+
+  // 付与の追加・編集
+  function openGrant(g) {
+    const e = lvEmp(); if (!e) return;
+    lvGrantEdit = g;
+    const auto = g && g.kind.indexOf('法定付与') === 0;
+    $('lvGrantTitle').textContent = e.id + ' ' + e.name + '　' + (g ? '付与を編集' : '付与を追加');
+    $('fGrDate').value = g ? g.date : lvData.today; $('fGrDate').disabled = !!auto;
+    $('fGrDays').value = g ? g.days : ''; $('fGrPre').value = g ? g.pre : 0; $('fGrNote').value = g ? g.note : '';
+    $('lvGrantHelp').textContent = auto
+      ? '入社日から自動で付与した分です。出勤率が8割未満で付与しない場合は、付与日数を0にして備考に理由を書いてください。'
+      : '前倒し付与（入社時の付与など）や、会社独自の付与に使います。有効期限は付与日から2年です。';
+    $('delGrant').classList.toggle('hidden', !g || auto);
+    openModal('lvGrantModal');
+  }
+  $('lvAddGrant').onclick = () => openGrant(null);
+  $('lvGrantList').onclick = e => {
+    const em = lvEmp(); if (!em) return;
+    const ub = e.target.closest('[data-grant-undo]');
+    if (ub) { // 取消の控えをやめる
+      const g = em.grants.find(x => String(x.row) === ub.dataset.grantUndo);
+      if (g) { g.pendDel = false; gqDrop('gr:' + g.row); renderLvOne(); }
+      return;
+    }
+    const b = e.target.closest('[data-grant]'); if (!b) return;
+    openGrant(em.grants.find(x => String(x.row) === b.dataset.grant));
+  };
+  $('saveGrant').onclick = () => run($('saveGrant'), async () => {
+    let g = lvGrantEdit;
+    const em = lvEmp();
+    const days = $('fGrDays').value === '' ? NaN : Number($('fGrDays').value), pre = Number($('fGrPre').value || 0);
+    const half = v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9;
+    if (isNaN(days) || days < 0 || days > 40 || !half(days)) throw new Error('付与日数は0〜40日の0.5日単位で入力してください');
+    if (isNaN(pre) || pre < 0 || pre > days || !half(pre)) throw new Error('導入前の取得日数は0〜付与日数の0.5日単位で入力してください');
+    const auto = g && g.kind.indexOf('法定付与') === 0;
+    const date = auto ? g.date : $('fGrDate').value;
+    if (!date) throw new Error('付与日を入力してください');
+    gqSnapshot();
+    if (!g) { g = { row: 'p' + (++gqSeq), kind: '手動付与', dates: [], taken: 0, pre: 0, remain: 0 }; em.grants.push(g); }
+    const isNew = String(g.row).charAt(0) === 'p';
+    Object.assign(g, { date: date, days: days, pre: pre, note: $('fGrNote').value, pend: true });
+    gqPut('gr:' + g.row, 'adminSaveGrant', [{ empId: lvEmpId, row: isNew ? null : g.row, date: date, days: days, pre: pre, note: $('fGrNote').value }],
+      em.name + ' ' + ymd(date) + 'の付与');
+    renderLvOne();
+    closeModals(); toast('変更を控えました（ほかのページに切り替えたときに保存します）');
+  });
+  $('delGrant').onclick = () => {
+    if (!lvGrantEdit || !confirm('この付与を取り消しますか？（記録は「取消」として残ります）')) return;
+    const g = lvGrantEdit, em = lvEmp();
+    gqSnapshot();
+    if (String(g.row).charAt(0) === 'p') { em.grants = em.grants.filter(x => x !== g); gqDrop('gr:' + g.row); }
+    else { g.pendDel = true; gqPut('gr:' + g.row, 'adminSaveGrant', [{ empId: lvEmpId, row: g.row, del: true }], em.name + ' ' + ymd(g.date) + 'の付与の取消'); }
+    renderLvOne();
+    closeModals(); toast('取消を控えました（ほかのページに切り替えたときに保存します）');
+  };
+  $('lvEditEmp').onclick = () => { const e = data.employees.find(x => x.id === lvEmpId); if (e) openEmp(e); };
+  // 年次有給休暇管理簿（Originalフォルダのひな形で作成し、Excel／PDFでダウンロード）
+  async function downloadLvBook(kind, fmt) {
+    if (kind === 'one' && !lvEmpId) throw new Error('従業員を選んでください');
+    if (gq.length) { if (!(await flushQ())) return; await loadLeave(); } // 未保存の変更を先に保存
+    const r = await call('adminDownloadLeaveBook', token, kind, kind === 'one' ? lvEmpId : '', fmt);
+    saveB64(r);
+    toast('「' + r.name + '」をダウンロードしました' + (kind !== 'one' ? '（' + r.count + '人分）' : ''));
+  }
+  [['lvBookOneX', 'one', 'xlsx'], ['lvBookOneP', 'one', 'pdf'], ['lvBookAllX', 'all', 'xlsx'], ['lvBookAllP', 'all', 'pdf'],
+    ['lvBookEachX', 'each', 'xlsx'], ['lvBookEachP', 'each', 'pdf']].forEach(([id, k, f]) => {
+    $(id).onclick = () => run($(id), () => downloadLvBook(k, f));
+  });
+  $('savePw').onclick = () => run($('savePw'), async () => {
+    if ($('pwNew').value !== $('pwNew2').value) throw new Error('新しいパスワードが一致しません');
+    await call('adminChangePassword', token, $('pwCur').value, $('pwNew').value);
+    ['pwCur', 'pwNew', 'pwNew2'].forEach(id => $(id).value = '');
+    toast('パスワードを変更しました');
+  });
+</script>
+</body>
+</html>

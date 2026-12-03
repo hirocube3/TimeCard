@@ -176,6 +176,7 @@
   table.sh-grid td.c .hl { display:block; color:#dc2626; font-size:9px; font-weight:700; line-height:1.1; }
   table.sh-grid td.c.off { background-image:repeating-linear-gradient(45deg,#f8fafc 0 4px,#fff 4px 8px); }
   table.sh-grid td.c.pend { outline:2px dashed #f59e0b; outline-offset:-3px; }
+  table.sh-grid td.c.lk { cursor:not-allowed; }
   table.sh-grid td.c small { display:block; color:#475569; font-size:10px; }
   .lvb { display:block; margin:1px auto 0; padding:0 3px; border-radius:4px; font-size:9px; line-height:14px; font-weight:700; color:#fff; background:#16a34a; white-space:nowrap; max-width:60px; overflow:hidden; text-overflow:ellipsis; }
   .lvb.wait { background:#fff7ed; color:#c2410c; border:1px dashed #f97316; }
@@ -1848,6 +1849,8 @@
   const shLv = (id, k) => (((shData && shData.leave) || {})[id] || {})[k] || [];
   const shLvHtml = (id, k, full) => shLv(id, k).map(x => '<span class="lvb' + (x.st === 'wait' ? ' wait' : '') + '">' + esc(x.st === 'wait' && !full ? '申請中' : x.label) + '</span>').join('');
   const shLvText = (id, k) => shLv(id, k).map(x => x.label).join('・');
+  // 1日の有給（承認済み）の日は、勤務のシフトを入れられない（休みのパターン・消すはできる）
+  const shLvLock = (id, k) => shLv(id, k).some(x => x.st === 'ok' && x.label === '有給');
   // 模様（斜線など）：色の上に線や点を重ねる
   const SH_FILLS = ['', '斜線', '逆斜線', '格子', 'ドット', '横線', '縦線'];
   const SH_LINE = 'rgba(15,23,42,.13)'; // 模様の線・点（薄め）
@@ -1871,7 +1874,7 @@
         const s = shGet(e.id, d.key), pend = (e.id + '|' + d.key) in shPend;
         const v = shShow(e.id, d); // 空いている法定休日は「法定休日」パターンと同じ見た目
         const off = !v && String(e.offDays || '').indexOf(d.dow) >= 0;
-        return '<td class="c' + (off ? ' off' : '') + (pend ? ' pend' : '') + '" data-e="' + esc(e.id) + '" data-k="' + d.key + '" style="' + esc(shStyle(v)) + '" title="' + esc(e.name + ' ' + d.d + '日（' + d.dow + '）' + (v ? '：' + (v.p || '') + ' ' + (v.s ? v.s + '-' + v.e : '休み') + (v.memo ? '（' + v.memo + '）' : '') : '') + (shLvText(e.id, d.key) ? '／' + shLvText(e.id, d.key) : '')) + '">' + shLabel(v) + shLvHtml(e.id, d.key) + '</td>';
+        return '<td class="c' + (off ? ' off' : '') + (pend ? ' pend' : '') + (shLvLock(e.id, d.key) ? ' lk' : '') + '" data-e="' + esc(e.id) + '" data-k="' + d.key + '" style="' + esc(shStyle(v)) + '" title="' + esc(e.name + ' ' + d.d + '日（' + d.dow + '）' + (v ? '：' + (v.p || '') + ' ' + (v.s ? v.s + '-' + v.e : '休み') + (v.memo ? '（' + v.memo + '）' : '') : '') + (shLvText(e.id, d.key) ? '／' + shLvText(e.id, d.key) : '')) + '">' + shLabel(v) + shLvHtml(e.id, d.key) + '</td>';
       }).join('') + '</tr>';
     });
     if (!E.length) h += '<tr><td class="empty" colspan="' + (D.length + 3) + '" style="padding:20px">従業員が登録されていません</td></tr>';
@@ -1889,6 +1892,7 @@
       const p = shPatOf(shPick); if (!p) return;
       v = { p: p.name, s: p.start, e: p.end, b: p.start ? (p.brk === '' ? 0 : p.brk) : '', memo: '' };
     }
+    if (v && v.s && shLvLock(td.dataset.e, td.dataset.k)) return; // 有給の日には勤務を入れない（知らせは出さない）
     const old = shGet(td.dataset.e, td.dataset.k);
     if (v && old && old.memo) v.memo = old.memo;
     shSet(td.dataset.e, td.dataset.k, v);
@@ -1911,8 +1915,8 @@
       : '<div class="help" style="padding:8px">従業員が登録されていません</div>';
     if (!shEmp) { $('shOne').innerHTML = ''; $('shOneStats').innerHTML = ''; return; }
     const emp = E.find(e => e.id === shEmp);
-    const opts = cur => '<option value="">—</option>' + shData.patterns.map(p => '<option value="' + esc(p.name) + '"' + (cur === p.name ? ' selected' : '') + '>' + esc(p.name) + (p.start ? '（' + p.start + '-' + p.end + '）' : '（休み）') + '</option>').join('') +
-      '<option value="__custom"' + (cur === '__custom' ? ' selected' : '') + '>時刻を指定</option>';
+    const opts = (cur, lock) => '<option value="">—</option>' + shData.patterns.map(p => '<option value="' + esc(p.name) + '"' + (cur === p.name ? ' selected' : '') + (lock && p.start && cur !== p.name ? ' disabled' : '') + '>' + esc(p.name) + (p.start ? '（' + p.start + '-' + p.end + '）' : '（休み）') + '</option>').join('') +
+      '<option value="__custom"' + (cur === '__custom' ? ' selected' : '') + (lock && cur !== '__custom' ? ' disabled' : '') + '>時刻を指定</option>';
     let days = 0, min = 0, rest = 0;
     const rows = shData.days.map(d => {
       const s = shGet(shEmp, d.key), pend = (shEmp + '|' + d.key) in shPend;
@@ -1921,7 +1925,7 @@
       const cc = calGet(d.key);
       const offHint = [!s && shIsHol(d) ? '法定休日' : !s && calOff(cc) ? cc.t + (cc.name && cc.name !== cc.t ? '（' + cc.name + '）' : '') : !s && String(emp.offDays || '').indexOf(d.dow) >= 0 ? '所定休日' : '', cc && !calOff(cc) ? cc.t + (cc.name ? '：' + cc.name : '') : ''].filter(Boolean).join('／');
       return '<tr class="' + (pend ? 'pend' : shIsHol(d) || calOff(cc) ? 'hol' : d.dow === '土' ? 'sat' : '') + '" data-k="' + d.key + '"><td>' + Number(d.key.slice(5, 7)) + '/' + d.d + '</td><td>' + d.dow + '</td>' +
-        '<td><select class="pt">' + opts(sel) + '</select>' + (offHint ? ' <span class="help">' + offHint + '</span>' : '') + '</td>' +
+        '<td><select class="pt">' + opts(sel, shLvLock(shEmp, d.key)) + '</select>' + (offHint ? ' <span class="help">' + offHint + '</span>' : '') + '</td>' +
         '<td><input type="time" class="s" value="' + esc(s ? s.s : '') + '"' + (s && s.s ? '' : ' disabled') + '></td>' +
         '<td><input type="time" class="e" value="' + esc(s ? s.e : '') + '"' + (s && s.s ? '' : ' disabled') + '></td>' +
         (s && s.s && !s.p ? '<td class="help">—</td>' : '<td><input type="number" class="brk" min="0" max="600" value="' + esc(s && s.s ? s.b : '') + '"' + (s && s.s ? '' : ' disabled') + '></td>') +
@@ -1949,6 +1953,7 @@
       v = Object.assign({}, old, { s: old.s ? s : '', e: old.s ? en : '', b: old.s && old.p ? (q('.brk').value === '' ? 0 : Number(q('.brk').value)) : '', memo: q('.memo').value });
       const p = shPatOf(v.p); if (p && (p.start !== v.s || p.end !== v.e)) { v.p = ''; v.b = ''; } // パターンと時刻が変わったら「時刻を指定」に（休憩なし）
     }
+    if (v && v.s && shLvLock(shEmp, k)) { renderShOne(); return; } // 有給の日には勤務を入れない（知らせは出さない）
     shSet(shEmp, k, v);
     renderShOne();
   });

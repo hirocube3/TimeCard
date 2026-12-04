@@ -268,7 +268,7 @@
 </head>
 <body>
 <header>
-  <h1>⚙ 管理者画面 <span id="testBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#1f2937;border-radius:99px;padding:3px 10px;margin-left:6px;vertical-align:middle">テストモード：パスワードなし</span></h1>
+  <h1>⚙ 管理者画面 <span id="bizName" class="hidden" style="font-size:14px;font-weight:500;opacity:.85;margin-left:6px"></span> <span id="testBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#1f2937;border-radius:99px;padding:3px 10px;margin-left:6px;vertical-align:middle">テストモード：パスワードなし</span></h1>
   <div class="act">
     <a id="backLink" href="#">← 打刻画面へ</a>
     <button id="logoutBtn" class="hidden">ログアウト</button>
@@ -560,6 +560,12 @@
     <!-- 設定 -->
     <section id="tab-set" class="hidden">
       <div class="pendbar gpend hidden"><span>未保存の変更 <b class="gpn">0</b> 件</span><span class="sp">ほかのページに切り替えるとまとめて保存します。</span><button type="button" class="btn pri gq-save">今すぐ保存</button><button type="button" class="btn gq-undo">変更を取り消す</button></div>
+      <!-- 事業者 -->
+      <div class="card" id="setBizCard">
+        <h2 style="margin-top:0;font-size:17px">事業者</h2>
+        <label>事業者名</label><input id="setBiz" maxlength="60" placeholder="例：株式会社〇〇" autocomplete="organization">
+        <div class="help">管理者画面の上に表示します。60文字まで。</div>
+      </div>
       <!-- 打刻拠点設定 -->
       <div class="card" id="setLoc">
         <div class="bar"><h2 style="margin-top:0;font-size:17px">打刻拠点設定</h2><button class="btn pri" id="addLoc">＋ 拠点を追加</button></div>
@@ -657,7 +663,8 @@
       <div><label>看護の対象となる子の人数</label><input type="number" id="fEmpKids" min="0" max="20"><div class="help">小学校入学前の子。子の看護休暇は1人なら年5日、2人以上は年10日</div></div>
       <div><label>要介護の家族の人数</label><input type="number" id="fEmpFamily" min="0" max="20"><div class="help">介護休暇は1人なら年5日、2人以上は年10日</div></div>
     </div>
-    <label style="display:flex;align-items:center;margin-top:16px;color:var(--fg)"><input type="checkbox" id="fEmpActive" checked>有効（打刻できる）</label>
+    <label style="display:flex;align-items:center;margin-top:16px;color:var(--fg)"><input type="checkbox" id="fEmpActive" checked>在籍中（ログイン・打刻できる）</label>
+    <div class="help">退職したらチェックを外します。打刻・休暇・シフトなどの記録はすべて残したまま、ICカード・スマホ・LINEからのログインと打刻ができなくなります（スマホでログイン中の端末も使えなくなります）。再雇用のときはチェックを付け直します。</div>
     <div class="sub hidden" id="empSub">
       <button class="btn danger" id="unlinkLine">LINE連携を解除</button>
       <button class="btn danger" id="resetMobile">スマホのログインを解除</button>
@@ -770,6 +777,14 @@
 </div>
 
 <!-- 拠点の編集 -->
+<div class="modal hidden" id="lvAuthorModal">
+  <div class="box">
+    <h3 id="lvAuthorTitle">年次有給休暇管理簿の出力</h3>
+    <label>作成者の名前</label><input id="lvAuthor" maxlength="40" placeholder="例：山田 花子" autocomplete="name">
+    <div class="help">管理簿に「作成者」として入ります（事業者名・作成日も一緒に入ります）。次からはこの名前が最初から入っています。</div>
+    <div class="foot"><button type="button" class="btn" id="lvAuthorCancel">やめる</button><button type="button" class="btn pri" id="lvAuthorOk">出力する</button></div>
+  </div>
+</div>
 <div class="modal hidden" id="locModal">
   <div class="box">
     <h3 id="locTitle">拠点を追加</h3>
@@ -1016,7 +1031,7 @@
         <td class="hide-sp">${e.card ? '<span class="tag ok">登録済み</span>' : '<span class="tag">なし</span>'}</td>
         <td>${e.lineLinked ? '<span class="tag ok">連携済み</span>' : '<span class="tag">未連携</span>'}</td>
         <td class="hide-sp">${e.mobileLoggedIn ? '<span class="tag ok">ログイン中</span>' : e.pinSet === false ? '<span class="tag warn" title="本人がWeb打刻の初回にPINを設定します">PIN未設定</span>' : '<span class="tag">—</span>'}</td>
-        <td>${e.active ? '<span class="tag ok">有効</span>' : '<span class="tag err">無効</span>'}</td>
+        <td>${e.active ? '<span class="tag ok">在籍</span>' : '<span class="tag err" title="記録は残したまま、ログイン・打刻できません">退職</span>'}</td>
         <td style="text-align:right"><button class="btn" data-emp="${i}">編集</button></td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">従業員が登録されていません</td></tr>';
 
@@ -1039,6 +1054,8 @@
     $('setDup').value = d.settings.dupMin;
     const dowOpts = ['日', '月', '火', '水', '木', '金', '土'].map(w => '<option value="' + w + '">' + w + '曜日</option>').join('');
     $('setHoliday').innerHTML = dowOpts; $('setWeekStart').innerHTML = dowOpts;
+    $('setBiz').value = d.settings.bizName || '';
+    showBiz(d.settings.bizName);
     $('setShotei').value = d.settings.shotei;
     $('setHoliday').value = d.settings.holiday;
     $('setWeekStart').value = d.settings.weekStart;
@@ -1611,6 +1628,7 @@
       outOfRange: $('setOut').value, maxAcc: $('setAcc').value, dupMin: $('setDup').value,
       shotei: $('setShotei').value, holiday: $('setHoliday').value, weekStart: $('setWeekStart').value,
       restRule: $('setRestRule').value, restBase: $('setRestBase').value, fiscalMonth: Number($('setFiscal').value),
+      bizName: $('setBiz').value.replace(/\s+/g, ' ').trim(),
       pay: [...document.querySelectorAll('#payRows select')].map(x => ({ type: x.dataset.type, value: x.value })),
       breaks: [...document.querySelectorAll('#breakRows .brk-row')].map(r => ({
         key: r.dataset.key, min: Number(r.querySelector('.brk-min').value),
@@ -1627,10 +1645,13 @@
     gqSnapshot();
     const st = data.settings;
     Object.assign(st, { outOfRange: f.outOfRange, maxAcc: maxAcc, dupMin: dupMin, shotei: shotei, holiday: f.holiday, weekStart: f.weekStart,
-      restRule: f.restRule, restBase: f.restBase, fiscalMonth: f.fiscalMonth, pay: f.pay });
+      restRule: f.restRule, restBase: f.restBase, fiscalMonth: f.fiscalMonth, pay: f.pay, bizName: f.bizName });
+    showBiz(f.bizName);
     (st.breaks || []).forEach(b => { const x = f.breaks.find(y => y.key === b.key); if (x) b.min = x.min; });
     gqPut('settings', 'adminSaveSettings', [f], '打刻のルール・勤怠表の計算などの設定');
   }
+  $('setBiz').addEventListener('change', () => { try { setQueue(); } catch (err) { toast(err.message, true); } });
+  function showBiz(name) { const el = $('bizName'); if (el) { el.textContent = name || ''; el.classList.toggle('hidden', !name); } }
   $('setRules').addEventListener('change', e => {
     if (e.target.closest('#saveSet')) return;
     try { setQueue(); } catch (err) { toast(err.message, true); }
@@ -2396,7 +2417,7 @@
     if (!e) { $('lvInfo').textContent = ''; $('lvStats').innerHTML = ''; $('lvGrantList').innerHTML = ''; $('lvUseList').innerHTML = ''; $('lvOtherStats').innerHTML = ''; $('lvOtherList').innerHTML = ''; return; }
     renderOther(e);
     $('lvInfo').innerHTML = esc(e.id + ' ' + e.name) + '　入社日 ' + (e.hire ? ymd(e.hire) + '（勤続' + esc(e.tenure) + '）' : '<span class="tag warn">未設定</span>') +
-      '　所定労働日数 ' + wdaysText(e.wdays) + '　所定休日 ' + (e.other && e.other.offDays ? esc(e.other.offDays.split('').join('・')) + '曜日' : '<span class="tag">未設定</span>') + '　時間単位の1日＝' + lvData.H + '時間' + (e.active ? '' : '　<span class="tag err">無効の従業員（新しい付与はしません）</span>');
+      '　所定労働日数 ' + wdaysText(e.wdays) + '　所定休日 ' + (e.other && e.other.offDays ? esc(e.other.offDays.split('').join('・')) + '曜日' : '<span class="tag">未設定</span>') + '　時間単位の1日＝' + lvData.H + '時間' + (e.active ? '' : '　<span class="tag err">退職した従業員（新しい付与はしません）</span>');
     const stat = (k, v, cls, sub) => '<div class="stat ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="help" style="margin:2px 0 0">' + sub + '</div>' : '') + '</div>';
     const o = e.obligation;
     $('lvStats').innerHTML = stat('残日数', lvD(e.balance), e.shortTotal ? 'err' : '') +
@@ -2653,16 +2674,38 @@
   };
   $('lvEditEmp').onclick = () => { const e = data.employees.find(x => x.id === lvEmpId); if (e) openEmp(e); };
   // 年次有給休暇管理簿（Originalフォルダのひな形で作成し、Excel／PDFでダウンロード）
-  async function downloadLvBook(kind, fmt) {
+  // 出力の前に作成者の名前を聞く（前回の名前を入れておく）
+  let lvAuthorJob = null;
+  function askLvAuthor(kind, fmt, btn) {
+    if (kind === 'one' && !lvEmpId) { toast('従業員を選んでください', true); return; }
+    let last = ''; try { last = localStorage.getItem('lvAuthor') || ''; } catch (e) {}
+    $('lvAuthor').value = last;
+    $('lvAuthorTitle').textContent = '年次有給休暇管理簿の出力（' + (kind === 'all' ? '全体' : kind === 'each' ? '全員分の個人' : '個人') + '・' + (fmt === 'pdf' ? 'PDF' : 'Excel') + '）';
+    lvAuthorJob = { kind: kind, fmt: fmt, btn: btn };
+    openModal('lvAuthorModal');
+    setTimeout(() => $('lvAuthor').focus(), 50);
+  }
+  function lvAuthorGo() {
+    const name = $('lvAuthor').value.replace(/\s+/g, ' ').trim();
+    if (!name) { toast('作成者の名前を入力してください', true); $('lvAuthor').focus(); return; }
+    try { localStorage.setItem('lvAuthor', name); } catch (e) {}
+    const j = lvAuthorJob; lvAuthorJob = null;
+    closeModals();
+    if (j) run(j.btn, () => downloadLvBook(j.kind, j.fmt, name));
+  }
+  $('lvAuthorOk').onclick = lvAuthorGo;
+  $('lvAuthor').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lvAuthorGo(); } });
+  $('lvAuthorCancel').onclick = () => { lvAuthorJob = null; closeModals(); };
+  async function downloadLvBook(kind, fmt, author) {
     if (kind === 'one' && !lvEmpId) throw new Error('従業員を選んでください');
     if (gq.length) { if (!(await flushQ())) return; await loadLeave(); } // 未保存の変更を先に保存
-    const r = await call('adminDownloadLeaveBook', token, kind, kind === 'one' ? lvEmpId : '', fmt);
+    const r = await call('adminDownloadLeaveBook', token, kind, kind === 'one' ? lvEmpId : '', fmt, author);
     saveB64(r);
     toast('「' + r.name + '」をダウンロードしました' + (kind !== 'one' ? '（' + r.count + '人分）' : ''));
   }
   [['lvBookOneX', 'one', 'xlsx'], ['lvBookOneP', 'one', 'pdf'], ['lvBookAllX', 'all', 'xlsx'], ['lvBookAllP', 'all', 'pdf'],
     ['lvBookEachX', 'each', 'xlsx'], ['lvBookEachP', 'each', 'pdf']].forEach(([id, k, f]) => {
-    $(id).onclick = () => run($(id), () => downloadLvBook(k, f));
+    $(id).onclick = () => askLvAuthor(k, f, $(id));
   });
   $('savePw').onclick = () => run($('savePw'), async () => {
     if ($('pwNew').value !== $('pwNew2').value) throw new Error('新しいパスワードが一致しません');
